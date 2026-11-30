@@ -1,0 +1,7 @@
+# Perfil de desenvolvimento (--spring.profiles.active=dev): banco do docker-compose.yml e telas sem cache.
+# Só para a máquina do desenvolvedor: a senha abaixo é a do container local.
+spring:
+  datasource:
+    password: ${NFE_DB_SENHA:nfe_dev}
+  thymeleaf:
+    cache: false

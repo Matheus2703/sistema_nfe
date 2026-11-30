@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <title th:text="${titulo} + ' · Sistema NF-e'">Sistema NF-e</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/webjars/htmx.org/dist/htmx.min.js}" defer></script>
+    <script th:src="@{/js/app.js}" defer></script>
+</head>
+<body>
+
+<header th:fragment="topo" class="topo">
+    <a class="marca" th:href="@{/}">Sistema NF-e</a>
+    <nav>
+        <a th:href="@{/}">Painel</a>
+        <a th:href="@{/certificado}">Certificado</a>
+        <a th:href="@{/empresas}">Empresas</a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/usuarios}">Usuários</a>
+    </nav>
+    <div class="empresa-atual">
+        <span th:if="${empresaAtual != null}">
+            <strong th:text="${empresaAtual.nomeExibicao}">Empresa</strong>
+            <span class="selo" th:classappend="${empresaAtual.ambiente == 2} ? 'homologacao' : 'producao'"
+                  th:text="${empresaAtual.ambiente == 2} ? 'Homologação' : 'Produção'">Homologação</span>
+        </span>
+        <a th:if="${empresaAtual == null}" th:href="@{/empresas}">Escolher empresa</a>
+    </div>
+    <form th:action="@{/logout}" method="post" class="sair">
+        <span th:text="${usuarioLogado?.nome}">Usuário</span>
+        <button type="submit" class="link">Sair</button>
+    </form>
+</header>
+
+<div th:fragment="mensagens">
+    <p class="alerta ok" th:if="${mensagem}" th:text="${mensagem}">ok</p>
+    <p class="alerta aviso" th:if="${aviso}" th:text="${aviso}">aviso</p>
+    <p class="alerta erro" th:if="${erro}" th:text="${erro}">erro</p>
+</div>
+
+</body>
+</html>

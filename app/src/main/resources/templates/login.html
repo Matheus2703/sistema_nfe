@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Entrar')}"></head>
+<body class="centro">
+<main class="cartao login">
+    <h1>Sistema NF-e</h1>
+    <p class="alerta erro" th:if="${param.error}">Login ou senha incorretos.</p>
+    <p class="alerta ok" th:if="${param.saiu}">Você saiu do sistema.</p>
+    <form th:action="@{/login}" method="post">
+        <label>Login <input type="text" name="username" autocomplete="username" required autofocus></label>
+        <label>Senha <input type="password" name="password" autocomplete="current-password" required></label>
+        <button type="submit">Entrar</button>
+    </form>
+</main>
+</body>
+</html>

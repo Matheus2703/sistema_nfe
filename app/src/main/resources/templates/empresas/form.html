@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${nova} ? 'Nova empresa' : 'Editar empresa')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<main>
+    <h1 th:text="${nova} ? 'Nova empresa' : 'Editar empresa'">Empresa</h1>
+    <form th:object="${form}" method="post"
+          th:action="${nova} ? @{/empresas} : @{/empresas/{id}(id=${empresaId})}" class="cartao formulario">
+        <p class="alerta erro" th:if="${#fields.hasGlobalErrors()}" th:errors="*{global}">erro</p>
+        <fieldset>
+            <legend>Identificação</legend>
+            <label>CNPJ <input th:field="*{cnpj}" maxlength="18" required>
+                <small class="erro" th:errors="*{cnpj}"></small></label>
+            <label>Razão social <input th:field="*{razaoSocial}" maxlength="60" required>
+                <small class="erro" th:errors="*{razaoSocial}"></small></label>
+            <label>Nome fantasia <input th:field="*{nomeFantasia}" maxlength="60">
+                <small class="erro" th:errors="*{nomeFantasia}"></small></label>
+            <label>Inscrição estadual <input th:field="*{inscricaoEstadual}" maxlength="18" required>
+                <small class="erro" th:errors="*{inscricaoEstadual}"></small></label>
+            <label>Regime
+                <select th:field="*{crt}">
+                    <option value="1">Simples Nacional</option>
+                    <option value="4">MEI</option>
+                </select></label>
+            <label>Ambiente
+                <select th:field="*{ambiente}">
+                    <option value="2">Homologação (testes, sem valor fiscal)</option>
+                    <option value="1">Produção</option>
+                </select>
+                <small class="erro" th:errors="*{ambiente}"></small></label>
+        </fieldset>
+        <fieldset>
+            <legend>Endereço</legend>
+            <label>Logradouro <input th:field="*{logradouro}" maxlength="60" required>
+                <small class="erro" th:errors="*{logradouro}"></small></label>
+            <label>Número <input th:field="*{numero}" maxlength="60" required>
+                <small class="erro" th:errors="*{numero}"></small></label>
+            <label>Complemento <input th:field="*{complemento}" maxlength="60"></label>
+            <label>Bairro <input th:field="*{bairro}" maxlength="60" required>
+                <small class="erro" th:errors="*{bairro}"></small></label>
+            <label>Município <input th:field="*{municipio}" maxlength="60" required>
+                <small class="erro" th:errors="*{municipio}"></small></label>
+            <label>Código IBGE do município <input th:field="*{codigoMunicipio}" maxlength="7" required>
+                <small class="erro" th:errors="*{codigoMunicipio}"></small></label>
+            <label>UF
+                <select th:field="*{uf}">
+                    <option th:each="u : ${ufs}" th:value="${u}" th:text="${u}">RS</option>
+                </select></label>
+            <label>CEP <input th:field="*{cep}" maxlength="9" required>
+                <small class="erro" th:errors="*{cep}"></small></label>
+            <label>Telefone <input th:field="*{telefone}" maxlength="20">
+                <small class="erro" th:errors="*{telefone}"></small></label>
+        </fieldset>
+        <label class="caixa"><input type="checkbox" th:field="*{ativa}"> Empresa ativa</label>
+        <div class="acoes">
+            <button type="submit">Salvar</button>
+            <a th:href="@{/empresas}">Cancelar</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

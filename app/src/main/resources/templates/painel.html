@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Painel')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<main>
+    <div th:replace="~{fragmentos :: mensagens}"></div>
+    <h1 th:text="${empresaAtual.razaoSocial}">Empresa</h1>
+    <p class="discreto">
+        CNPJ <span th:text="${empresaAtual.cnpj}">00000000000000</span> ·
+        IE <span th:text="${empresaAtual.inscricaoEstadual}">0</span> ·
+        <span th:text="${empresaAtual.municipio} + '/' + ${empresaAtual.uf}">Cidade/UF</span>
+    </p>
+
+    <div class="grade">
+        <section class="cartao">
+            <h2>Certificado digital</h2>
+            <div th:if="${certificado == null}">
+                <p class="alerta aviso">A empresa ainda não tem certificado. Sem ele não é possível emitir.</p>
+                <a class="botao" th:href="@{/certificado}">Enviar certificado</a>
+            </div>
+            <div th:if="${certificado != null}">
+                <p th:text="${certificado.titular}">Titular</p>
+                <p>Válido até <strong th:text="${#temporals.format(certificado.validoAte, 'dd/MM/yyyy')}">01/01/2027</strong>
+                    <span class="selo" th:classappend="${diasParaVencer < 30} ? 'alerta-selo' : 'ok-selo'"
+                          th:text="${diasParaVencer} + ' dias'">300 dias</span></p>
+            </div>
+        </section>
+
+        <section class="cartao">
+            <h2>Comunicação com a Sefaz</h2>
+            <p class="discreto">Consulta o status do serviço de NF-e da Sefaz <span th:text="${empresaAtual.uf}">RS</span>
+                com o certificado da empresa.</p>
+            <button type="button" th:disabled="${certificado == null}"
+                    th:attr="hx-post=@{/sefaz/status}" hx-target="#status" hx-swap="innerHTML"
+                    hx-indicator="#status-carregando">Testar comunicação</button>
+            <span id="status-carregando" class="htmx-indicator">consultando…</span>
+            <div id="status"></div>
+        </section>
+    </div>
+
+    <section class="cartao">
+        <h2>Últimas atividades</h2>
+        <p th:if="${#lists.isEmpty(atividades)}" class="discreto">Nenhuma atividade registrada.</p>
+        <table th:unless="${#lists.isEmpty(atividades)}">
+            <thead><tr><th>Quando</th><th>Ação</th><th>Detalhe</th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${atividades}">
+                <td th:text="${#temporals.format(a.em, 'dd/MM/yyyy HH:mm')}">01/01</td>
+                <td th:text="${a.acao}">ACAO</td>
+                <td th:text="${a.detalhe}">detalhe</td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<th:block th:fragment="status">
+    <p th:if="${erro}" class="alerta erro" th:text="${erro}">erro</p>
+    <p th:if="${retorno}" class="alerta" th:classappend="${retorno.emOperacao()} ? 'ok' : 'aviso'">
+        <strong th:text="${retorno.cStat()}">107</strong> –
+        <span th:text="${retorno.xMotivo()}">Serviço em operação</span>
+    </p>
+</th:block>
+</body>
+</html>

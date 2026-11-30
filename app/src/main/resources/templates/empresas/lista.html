@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragmentos :: head('Empresas')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<main>
+    <div th:replace="~{fragmentos :: mensagens}"></div>
+    <div class="titulo-acoes">
+        <h1>Empresas</h1>
+        <a sec:authorize="hasRole('ADMIN')" class="botao" th:href="@{/empresas/nova}">Nova empresa</a>
+    </div>
+    <p th:if="${#lists.isEmpty(lista)}" class="alerta aviso">Nenhuma empresa disponível para você.
+        <span sec:authorize="hasRole('ADMIN')">Cadastre a primeira.</span>
+        <span sec:authorize="!hasRole('ADMIN')">Peça ao administrador para liberar o seu acesso.</span></p>
+    <table th:unless="${#lists.isEmpty(lista)}">
+        <thead><tr><th>Razão social</th><th>CNPJ</th><th>Município</th><th>Ambiente</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="e : ${lista}" th:classappend="${!e.ativa} ? 'inativa'">
+            <td th:text="${e.razaoSocial}">Empresa</td>
+            <td th:text="${e.cnpj}">CNPJ</td>
+            <td th:text="${e.municipio} + '/' + ${e.uf}">Cidade</td>
+            <td th:text="${e.ambiente == 2} ? 'Homologação' : 'Produção'">Homologação</td>
+            <td class="acoes">
+                <form th:if="${e.ativa}" th:action="@{/empresas/{id}/selecionar(id=${e.id})}" method="post">
+                    <button type="submit" th:disabled="${empresaAtual != null and empresaAtual.id == e.id}"
+                            th:text="${empresaAtual != null and empresaAtual.id == e.id} ? 'Atual' : 'Trabalhar nesta'">
+                        Trabalhar nesta</button>
+                </form>
+                <a sec:authorize="hasRole('ADMIN')" th:href="@{/empresas/{id}/editar(id=${e.id})}">Editar</a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Usuários')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<main>
+    <div th:replace="~{fragmentos :: mensagens}"></div>
+    <div class="titulo-acoes">
+        <h1>Usuários</h1>
+        <a class="botao" th:href="@{/usuarios/novo}">Novo usuário</a>
+    </div>
+    <table>
+        <thead><tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Situação</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="u : ${lista}" th:classappend="${!u.ativo} ? 'inativa'">
+            <td th:text="${u.nome}">Nome</td>
+            <td th:text="${u.login}">login</td>
+            <td th:text="${u.administrador} ? 'Administrador' : 'Usuário'">Usuário</td>
+            <td th:text="${u.ativo} ? 'Ativo' : 'Inativo'">Ativo</td>
+            <td class="acoes"><a th:href="@{/usuarios/{id}/editar(id=${u.id})}">Editar</a></td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

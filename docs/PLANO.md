@@ -10,7 +10,7 @@ tags:
   - sefaz-rs
   - java
 status: em-andamento
-fase_atual: 3 - DANFE
+fase_atual: 4 - Multiempresa e web
 atualizado: 2026-11-30
 repositorio: https://github.com/Matheus2703/sistema_nfe
 branch: main
@@ -33,7 +33,16 @@ multiempresa, com interface web. Começa em **homologação**.
 
 ## Situação atual
 
-> [!info] Fase 3 em andamento (30/11/2026): DANFE e e-mail prontos, falta a validação
+> [!info] Fase 4 em andamento (30/11/2026): base da aplicação web (4a)
+> Módulo `app` (Spring Boot 4.2, Thymeleaf + htmx 2, PostgreSQL 17 com Flyway):
+> - login, usuários e empresas, com isolamento entre empresas;
+> - cofre de certificados cifrado (envelope AES-256-GCM, chave mestra fora do banco);
+> - painel com teste de comunicação com a Sefaz usando o certificado da empresa.
+>
+> Os próximos passos são 4b (cadastros: produtos, clientes, naturezas, séries) e 4c (emissão pela web; marco:
+> duas empresas emitindo isoladas). A Fase 3 segue aguardando o contador e o teste de e-mail real.
+
+> [!info] Fase 3 (30/11/2026): DANFE e e-mail prontos, falta a validação
 > O módulo `dfe-danfe` gera o DANFE retrato A4 a partir do `nfeProc`:
 > - leiaute do MOC, com canhoto, código de barras Code128 da chave e várias folhas;
 > - "SEM VALOR FISCAL" em homologação e "CANCELADA" quando há o evento de cancelamento.
@@ -137,6 +146,10 @@ multiempresa, com interface web. Começa em **homologação**.
 - [x] Fase 3: DANFE A4 em PDF e envio por e-mail (código e testes, 30/11/2026)
 - [ ] Fase 3: e-mail real com o XML e o DANFE (configurar `NFE_SMTP_*`)
 - [ ] Fase 3: marco, **DANFE aprovado pelo contador**
+- [x] Merge do [PR #8](https://github.com/Matheus2703/sistema_nfe/pull/8) (Fase 3, mergeado em 30/11/2026) e início da **Fase 4**
+- [x] Fase 4a: base da aplicação web (login, usuários, empresas, isolamento, cofre de certificados, painel)
+- [ ] Fase 4b: cadastros (produtos, clientes, naturezas de operação, séries com numeração travada)
+- [ ] Fase 4c: emissão pela web; marco **duas empresas emitindo isoladas**
 
 ---
 
@@ -175,7 +188,7 @@ graph TD
 | `dfe-cli` | ✅ criado | Linha de comando para testes (`certificado`, `truststore`, `status`, `emitir`, `consultar`, `cce`, `cancelar`, `evento`, `inutilizar`) |
 | `dfe-danfe` | ✅ criado | PDF do DANFE (A4) e envio da nota por e-mail; DANFE NFC-e (80 mm) na fase 6 |
 | `fiscal` | fase 5 | Motor de cálculo do Simples Nacional |
-| `app` | fase 4 | Web, autenticação, multiempresa, cadastros, fila, painel |
+| `app` | 🟡 4a criado | Web, autenticação, multiempresa, cofre de certificados, painel; cadastros (4b), emissão (4c), fila (fase 7) |
 
 ### O que já existe no `dfe-core`
 
@@ -201,7 +214,7 @@ graph TD
 | **1. Núcleo NF-e** | XML mínimo (CSOSN 102), chave de acesso, assinatura, autorização síncrona, `nfeProc`, consulta protocolo | **Primeira NF-e autorizada (100)** | 2–3 semanas | ✅ 100 em 30/11/2026 |
 | **2. Eventos** | Cancelamento (110111), CC-e (110110), inutilização | Cancelar e corrigir nota de teste | 1 semana | ✅ 135/135/102 em 30/11/2026 |
 | **3. DANFE** | PDF A4 conforme MOC, e-mail com XML + PDF | DANFE aprovado pelo contador | 1–2 semanas | 🟡 pronto, aguardando o contador |
-| **4. Multiempresa e web** | Empresas, usuários, cofre de certificados, produtos, clientes, naturezas, séries, painel | Duas empresas emitindo isoladas | 2–3 semanas | ⚪ |
+| **4. Multiempresa e web** | Empresas, usuários, cofre de certificados, produtos, clientes, naturezas, séries, painel | Duas empresas emitindo isoladas | 2–3 semanas | 🟡 4a pronta |
 | **5. Motor fiscal Simples** | CSOSN 101/102/103/201/202/500/900, ST, DIFAL, IBS/CBS | Casos validados pelo contador | 2 semanas | ⚪ |
 | **6. NFC-e** | CSC, QR Code, DANFE 80 mm, contingência offline | Primeira NFC-e autorizada | 2 semanas | ⚪ |
 | **7. Robustez** | Fila, novas tentativas, contingência SVC, alertas, monitoramento | Queda simulada sem perder nota | 1 semana | ⚪ |
@@ -270,6 +283,25 @@ graph TD
 - [ ] Enviar um e-mail real
 - [ ] Marco: **DANFE aprovado pelo contador** (mandar `notas\<chave>-danfe.pdf`)
 - Limites conhecidos: as informações complementares cabem só no quadro da primeira folha (o excesso é cortado com "..."); DANFE paisagem e simplificado não foram feitos
+
+### Fase 4: checklist (em andamento)
+
+Dividida em três entregas: **4a** base, **4b** cadastros, **4c** emissão pela web.
+
+- [x] 4a. Módulo `app`: Spring Boot 4.2 (o BOM do Boot fixa as versões de JUnit 6, JAXB, Angus Mail etc. em todos os módulos), Thymeleaf + htmx 2.0, PostgreSQL 17 com Flyway (`V1__base.sql`), `docker-compose.yml` para o banco local
+- [x] 4a. Login por formulário, BCrypt, CSRF ligado (inclusive no htmx), sessão com troca de id no login
+- [x] 4a. Usuários: o administrador gerencia usuários e empresas e acessa todas; os demais só as empresas vinculadas. O primeiro administrador vem de `NFE_ADMIN_SENHA`, e a senha nunca vai para o log
+- [x] 4a. Isolamento entre empresas num ponto só (`ContextoEmpresa`): a empresa atual fica na sessão e o acesso é conferido no banco a cada requisição; a empresa de outro usuário dá 404, mesmo forçando a sessão
+- [x] 4a. Cadastro de empresa com CNPJ validado (numérico ou alfanumérico) e campos normalizados para a NF-e
+- [x] 4a. Cofre de certificados: o `.pfx` é aberto com a senha e o CNPJ conferido com o da empresa (vencido é recusado). Envelope AES-256-GCM: chave de dados por certificado, cifrada pela chave mestra (`NFE_CHAVE_MESTRA`, fora do banco), com a empresa no AAD (copiado para outra empresa, não abre). O certificado anterior fica inativo
+- [x] 4a. Um `ClienteSefaz` por empresa em cache, refeito quando o certificado muda; painel com "Testar comunicação" (status da Sefaz pelo htmx)
+- [x] 4a. Auditoria (empresa, usuário, ação, sem segredos) e últimas atividades no painel
+- [x] 4a. Testes de integração com PostgreSQL de verdade (Testcontainers): login, permissões, isolamento, cadastros, cofre
+- [ ] 4b. Produtos (NCM, CFOP padrão, unidade, preço), clientes (CPF/CNPJ, IE, endereço), naturezas de operação
+- [ ] 4b. Séries e numeração com trava no banco por (empresa, modelo, série); número nunca reaproveitado
+- [ ] 4c. Nota em rascunho pela tela, emissão (assina com o certificado do cofre, envia, consulta em caso de timeout), lista de notas, XML e DANFE para baixar, cancelamento e CC-e
+- [ ] 4c. XML enviados e recebidos guardados (auditoria fiscal)
+- [ ] Marco: **duas empresas emitindo isoladas** na homologação
 
 ---
 
@@ -386,6 +418,20 @@ e SVC-AN (contingência do RS), que entra na fase 7.
 > `NFE_SMTP_PORTA` (587), `NFE_SMTP_USUARIO`, `NFE_SMTP_SENHA`, `NFE_SMTP_REMETENTE` e `NFE_SMTP_SEGURANCA`
 > (`starttls`, `ssl` ou `nenhuma`). No Gmail, use uma "senha de app", não a senha da conta.
 
+> [!example] Aplicação web (desenvolvimento)
+> Precisa do Docker Desktop aberto (banco local e testes de integração).
+> ```powershell
+> docker compose up -d
+> # chave mestra do cofre: gerar UMA vez e guardar fora do banco (perdê-la = reenviar os certificados)
+> $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+> setx NFE_CHAVE_MESTRA ([Convert]::ToBase64String($b))
+> setx NFE_ADMIN_SENHA "uma-senha-forte"   # só na primeira subida; depois pode apagar
+> # abrir um terminal novo (para o setx valer) e:
+> java -jar app\target\sistema-nfe.jar --spring.profiles.active=dev
+> ```
+> Abrir http://localhost:8080 e entrar com `admin` e a senha acima. A truststore `icpbrasil.p12` da pasta atual
+> é usada para falar com a Sefaz (ou `NFE_TRUSTSTORE`).
+
 > [!example] Rodar os testes
 > ```powershell
 > .\mvnw.cmd verify
@@ -423,6 +469,8 @@ e SVC-AN (contingência do RS), que entra na fase 7.
 | Build | Maven + Maven Wrapper | Não exige Maven instalado |
 | TLS | 1.2 fixo (configurável) | A Sefaz RS não aceita TLS 1.3 (conferido em 27/11/2026) |
 | Certificado do cliente | Gerente de chaves próprio, sempre envia | O padrão do Java não envia o certificado se a cadeia não chega a uma AC anunciada pela Sefaz |
+| Aplicação web | Spring Boot 4.2 + Thymeleaf + htmx 2 + PostgreSQL + Flyway | O BOM do Boot passa a fixar as versões comuns de todos os módulos; htmx 2 em vez do 4 (mudanças incompatíveis no 4) |
+| Certificados no banco | Envelope AES-256-GCM, chave mestra em variável de ambiente | Quem tem só o banco não abre os certificados; AAD com a empresa impede trocar certificado entre empresas |
 | Schemas | PL_010h (espelho do sped-nfe) | Os usados no build são iguais aos pacotes oficiais PL_010h v1.03, PL_010d e PL_009p (conferido em 27/11/2026) |
 
 ## Em aberto

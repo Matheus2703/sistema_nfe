@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head(${usuarioId == null} ? 'Novo usuário' : 'Editar usuário')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<main>
+    <h1 th:text="${usuarioId == null} ? 'Novo usuário' : 'Editar usuário'">Usuário</h1>
+    <form th:object="${form}" method="post" class="cartao formulario"
+          th:action="${usuarioId == null} ? @{/usuarios} : @{/usuarios/{id}(id=${usuarioId})}">
+        <p class="alerta erro" th:if="${#fields.hasGlobalErrors()}" th:errors="*{global}">erro</p>
+        <label>Login
+            <input th:field="*{login}" maxlength="60" th:readonly="${usuarioId != null}" required>
+            <small class="erro" th:errors="*{login}"></small></label>
+        <label>Nome <input th:field="*{nome}" maxlength="120" required>
+            <small class="erro" th:errors="*{nome}"></small></label>
+        <label th:text="${usuarioId == null} ? 'Senha' : 'Nova senha (deixe em branco para manter)'">Senha</label>
+        <input type="password" th:field="*{senha}" autocomplete="new-password">
+        <small class="erro" th:errors="*{senha}"></small>
+        <label class="caixa"><input type="checkbox" th:field="*{administrador}"> Administrador (gerencia usuários e
+            empresas e acessa todas as empresas)</label>
+        <label class="caixa"><input type="checkbox" th:field="*{ativo}"> Ativo</label>
+        <fieldset>
+            <legend>Empresas que acessa</legend>
+            <p th:if="${#lists.isEmpty(todasEmpresas)}" class="discreto">Nenhuma empresa cadastrada.</p>
+            <label class="caixa" th:each="e : ${todasEmpresas}">
+                <input type="checkbox" th:field="*{empresaIds}" th:value="${e.id}">
+                <span th:text="${e.razaoSocial} + ' (' + ${e.cnpj} + ')'">Empresa</span>
+            </label>
+        </fieldset>
+        <div class="acoes">
+            <button type="submit">Salvar</button>
+            <a th:href="@{/usuarios}">Cancelar</a>
+        </div>
+    </form>
+</main>
+</body>
+</html>

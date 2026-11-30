@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: head('Certificado')}"></head>
+<body>
+<header th:replace="~{fragmentos :: topo}"></header>
+<main>
+    <div th:replace="~{fragmentos :: mensagens}"></div>
+    <h1>Certificado digital</h1>
+
+    <section class="cartao" th:if="${certificado != null}">
+        <h2>Certificado atual</h2>
+        <dl class="dados">
+            <dt>Titular</dt><dd th:text="${certificado.titular}">Titular</dd>
+            <dt>CNPJ</dt><dd th:text="${certificado.cnpj}">CNPJ</dd>
+            <dt>Emissor</dt><dd th:text="${certificado.emissor}">AC</dd>
+            <dt>Validade</dt>
+            <dd>
+                <span th:text="${#temporals.format(certificado.validoDesde, 'dd/MM/yyyy')}">01/01/2026</span> a
+                <span th:text="${#temporals.format(certificado.validoAte, 'dd/MM/yyyy')}">01/01/2027</span>
+                (<span th:text="${diasParaVencer}">300</span> dias restantes)
+            </dd>
+        </dl>
+    </section>
+
+    <section class="cartao">
+        <h2 th:text="${certificado == null} ? 'Enviar certificado' : 'Trocar certificado'">Enviar certificado</h2>
+        <p class="discreto">Certificado A1 (arquivo .pfx ou .p12) do CNPJ da empresa. O arquivo e a senha ficam
+            cifrados no banco e só são abertos para assinar notas e conectar na Sefaz.</p>
+        <form th:action="@{/certificado}" method="post" enctype="multipart/form-data">
+            <label>Arquivo <input type="file" name="arquivo" accept=".pfx,.p12" required></label>
+            <label>Senha do certificado <input type="password" name="senha" autocomplete="off" required></label>
+            <button type="submit">Guardar</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

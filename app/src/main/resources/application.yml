@@ -1,0 +1,47 @@
+# Configuração da aplicação web. Tudo o que é segredo vem de variável de ambiente, sem valor padrão.
+spring:
+  application:
+    name: sistema-nfe
+  datasource:
+    url: ${NFE_DB_URL:jdbc:postgresql://localhost:5432/sistema_nfe}
+    username: ${NFE_DB_USUARIO:nfe}
+    password: ${NFE_DB_SENHA}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 2MB
+  thymeleaf:
+    cache: true
+
+server:
+  port: ${NFE_PORTA:8080}
+  servlet:
+    session:
+      timeout: 60m
+      cookie:
+        http-only: true
+        same-site: lax
+  error:
+    include-stacktrace: never
+    include-message: never
+
+nfe:
+  # Chave mestra (AES-256, Base64) que cifra os certificados no banco. Gerar uma vez e guardar fora do banco:
+  # perdê-la torna os certificados guardados ilegíveis (será preciso enviá-los de novo).
+  chave-mestra: ${NFE_CHAVE_MESTRA:}
+  truststore:
+    caminho: ${NFE_TRUSTSTORE:icpbrasil.p12}
+    senha: ${NFE_TRUSTSTORE_SENHA:changeit}
+  admin:
+    login: ${NFE_ADMIN_LOGIN:admin}
+    senha: ${NFE_ADMIN_SENHA:}
+
+logging:
+  level:
+    org.hibernate.SQL: warn

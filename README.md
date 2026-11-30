@@ -29,6 +29,7 @@ schemas oficiais, assinado e enviado direto aos web services da Sefaz.
 | **Cancelamento, CC-e e inutilização na homologação** | ✅ 30/11/2026: CC-e 135, cancelamento 135 (nota 101), inutilização 102 |
 | DANFE A4 em PDF (módulo `dfe-danfe`) e envio por e-mail; comandos `danfe` e `email` | ✅ testados (código de barras lido por leitor real, SMTP falso local) |
 | **DANFE aprovado pelo contador** | ⏳ aguardando |
+| Aplicação web (módulo `app`): login, usuários, empresas isoladas, cofre de certificados cifrado, painel | ✅ base pronta (fase 4a); cadastros e emissão a seguir |
 
 ## Estrutura
 
@@ -39,7 +40,8 @@ sistema_nfe/
 │       ├── schemas/PL_010h/       XSD oficiais da NF-e (Nota Técnica vigente)
 │       └── sefaz/webservices.properties   endereços dos web services
 ├── dfe-danfe/  DANFE em PDF (PDFBox) e envio da nota por e-mail
-└── dfe-cli/    Linha de comando para testar a comunicação com a Sefaz
+├── dfe-cli/    Linha de comando para testar a comunicação com a Sefaz
+└── app/        Aplicação web multiempresa (Spring Boot, Thymeleaf + htmx, PostgreSQL)
 ```
 
 Pacotes do `dfe-core`:

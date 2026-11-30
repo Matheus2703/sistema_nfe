@@ -1,0 +1,16 @@
+# Banco de desenvolvimento (só na máquina local). Subir com: docker compose up -d
+# A aplicação usa este banco com o perfil dev: --spring.profiles.active=dev
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: sistema_nfe
+      POSTGRES_USER: nfe
+      POSTGRES_PASSWORD: nfe_dev
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+
+volumes:
+  dados-postgres:
