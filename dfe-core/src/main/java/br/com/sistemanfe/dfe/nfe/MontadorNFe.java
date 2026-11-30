@@ -201,8 +201,7 @@ public final class MontadorNFe {
     private static TNFe.InfNFe.Det det(int numeroItem, ItemNFe item) {
         String quantidade = quantidade(item.quantidade(), numeroItem);
         String valorUnitario = valorUnitario(item.valorUnitario(), numeroItem);
-        String valorProduto = item.quantidade().multiply(item.valorUnitario())
-                .setScale(2, RoundingMode.HALF_UP).toPlainString();
+        String valorProduto = item.valorTotal().toPlainString();
         String gtin = item.gtin() == null ? SEM_GTIN : item.gtin();
 
         TNFe.InfNFe.Det.Prod prod = new TNFe.InfNFe.Det.Prod();

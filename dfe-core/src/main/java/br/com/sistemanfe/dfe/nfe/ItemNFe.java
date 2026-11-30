@@ -1,6 +1,7 @@
 package br.com.sistemanfe.dfe.nfe;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Objects;
 
 /**
@@ -25,5 +26,10 @@ public record ItemNFe(String codigo, String descricao, String gtin, String ncm, 
         Objects.requireNonNull(quantidade, "quantidade");
         Objects.requireNonNull(valorUnitario, "valorUnitario");
         Objects.requireNonNull(origem, "origem");
+    }
+
+    /** Valor do produto ({@code vProd}): quantidade × valor unitário, arredondado a centavos. */
+    public BigDecimal valorTotal() {
+        return quantidade.multiply(valorUnitario).setScale(2, RoundingMode.HALF_UP);
     }
 }
