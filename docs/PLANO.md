@@ -33,6 +33,17 @@ multiempresa, com interface web. Começa em **homologação**.
 
 ## Situação atual
 
+> [!info] Fase 3 em andamento (30/11/2026): DANFE e e-mail prontos, falta a validação
+> O módulo `dfe-danfe` gera o DANFE retrato A4 a partir do `nfeProc`:
+> - leiaute do MOC, com canhoto, código de barras Code128 da chave e várias folhas;
+> - "SEM VALOR FISCAL" em homologação e "CANCELADA" quando há o evento de cancelamento.
+>
+> O módulo também envia o XML e o PDF por e-mail (SMTP). Já foi gerado o DANFE da nota de teste da Fase 1
+> (`notas\<chave>-danfe.pdf`). Código testado: 205 testes passando; um deles lê o código de barras renderizado
+> com um leitor de verdade (ZXing). Faltam:
+> - enviar um e-mail real (precisa dos dados de SMTP);
+> - o marco: **DANFE aprovado pelo contador**.
+
 > [!success] Fase 2 concluída em 30/11/2026: carta de correção, cancelamento e inutilização
 > Na homologação real da Sefaz RS, todos na primeira tentativa, usando a nota de teste da Fase 1
 > (chave `43261129087696000117550010000000011140658711`):
@@ -122,7 +133,10 @@ multiempresa, com interface web. Começa em **homologação**.
 - [x] Fase 1: marco **cStat 100** na homologação real (30/11/2026, protocolo `143260001912014`)
 - [x] Merge do [PR #6](https://github.com/Matheus2703/sistema_nfe/pull/6) (Fase 1, mergeado em 30/11/2026)
 - [x] Fase 2: cancelamento, CC-e e inutilização, com marco na homologação real (30/11/2026)
-- [ ] Merge do [PR #7](https://github.com/Matheus2703/sistema_nfe/pull/7) (Fase 2) e início da **Fase 3** (DANFE)
+- [x] Merge do [PR #7](https://github.com/Matheus2703/sistema_nfe/pull/7) (Fase 2, mergeado em 30/11/2026) e início da **Fase 3** (DANFE)
+- [x] Fase 3: DANFE A4 em PDF e envio por e-mail (código e testes, 30/11/2026)
+- [ ] Fase 3: e-mail real com o XML e o DANFE (configurar `NFE_SMTP_*`)
+- [ ] Fase 3: marco, **DANFE aprovado pelo contador**
 
 ---
 
@@ -159,7 +173,7 @@ graph TD
 |---|---|---|
 | `dfe-core` | ✅ criado | Schemas JAXB, certificado A1, TLS mútuo, SOAP, validação XSD, serviços Sefaz |
 | `dfe-cli` | ✅ criado | Linha de comando para testes (`certificado`, `truststore`, `status`, `emitir`, `consultar`, `cce`, `cancelar`, `evento`, `inutilizar`) |
-| `dfe-danfe` | fase 3 | PDF do DANFE (A4) e DANFE NFC-e (80 mm) |
+| `dfe-danfe` | ✅ criado | PDF do DANFE (A4) e envio da nota por e-mail; DANFE NFC-e (80 mm) na fase 6 |
 | `fiscal` | fase 5 | Motor de cálculo do Simples Nacional |
 | `app` | fase 4 | Web, autenticação, multiempresa, cadastros, fila, painel |
 
@@ -186,7 +200,7 @@ graph TD
 | **0. Fundação** | Maven, XSD → JAXB, certificado, TLS mútuo, SOAP | `NfeStatusServico4` responde **107** | 1 semana | ✅ 107 em 27/11/2026 |
 | **1. Núcleo NF-e** | XML mínimo (CSOSN 102), chave de acesso, assinatura, autorização síncrona, `nfeProc`, consulta protocolo | **Primeira NF-e autorizada (100)** | 2–3 semanas | ✅ 100 em 30/11/2026 |
 | **2. Eventos** | Cancelamento (110111), CC-e (110110), inutilização | Cancelar e corrigir nota de teste | 1 semana | ✅ 135/135/102 em 30/11/2026 |
-| **3. DANFE** | PDF A4 conforme MOC, e-mail com XML + PDF | DANFE aprovado pelo contador | 1–2 semanas | ⚪ |
+| **3. DANFE** | PDF A4 conforme MOC, e-mail com XML + PDF | DANFE aprovado pelo contador | 1–2 semanas | 🟡 pronto, aguardando o contador |
 | **4. Multiempresa e web** | Empresas, usuários, cofre de certificados, produtos, clientes, naturezas, séries, painel | Duas empresas emitindo isoladas | 2–3 semanas | ⚪ |
 | **5. Motor fiscal Simples** | CSOSN 101/102/103/201/202/500/900, ST, DIFAL, IBS/CBS | Casos validados pelo contador | 2 semanas | ⚪ |
 | **6. NFC-e** | CSC, QR Code, DANFE 80 mm, contingência offline | Primeira NFC-e autorizada | 2 semanas | ⚪ |
@@ -237,6 +251,25 @@ graph TD
 - [x] Inutilização (`NFeInutilizacao4`): `inutNFe` assinado, `ProcInutNFe` (o schema oficial usa P maiúsculo); o pedido não tem data, então repetir o comando gera o mesmo XML e é seguro
 - [x] Comandos `cce`, `cancelar`, `evento` (reenvio ou recuperação de um evento já assinado) e `inutilizar` no `dfe-cli`, só homologação; o evento é gravado antes do envio e apagado se a Sefaz o recusar
 - [x] Marco: **CC-e 135, cancelamento 135 (nota 101) e inutilização 102** na homologação real (30/11/2026)
+
+### Fase 3: checklist (em andamento)
+
+- [x] Módulo `dfe-danfe` com Apache PDFBox 3 (PDF em vetor, licença Apache), ZXing (Code128) e Angus Mail
+- [x] Leitura do `nfeProc` por DOM (`LeitorNFeProc`): qualquer variante de ICMS (`ICMS00`...`ICMSSN900`), IPI, transporte, volumes, duplicatas, informações adicionais
+- [x] DANFE retrato A4 (`GeradorDanfe`):
+  - canhoto, quadro do emitente, quadro DANFE (entrada/saída, número, série, folha);
+  - código de barras Code128 da chave, chave em grupos de 4 e protocolo;
+  - destinatário, fatura/duplicatas, cálculo do imposto (18 totais) e transportador/volumes;
+  - produtos (O/CSOSN no Simples), dados adicionais e reservado ao fisco
+- [x] Produtos que não cabem na primeira folha continuam nas seguintes, com o cabeçalho repetido e "FOLHA n/total"; descrições longas quebram na coluna
+- [x] "SEM VALOR FISCAL" (marca d'água e dados adicionais) em homologação; "CANCELADA" quando existe o `procEvento` de cancelamento ao lado do XML
+- [x] Caracteres que a fonte padrão não desenha (ex.: travessão) viram `?` em vez de quebrar o PDF
+- [x] Teste que renderiza o PDF e lê o código de barras com o leitor do ZXing: o resultado é a chave
+- [x] E-mail (`EnvioNotaEmail`): XML (`<chave>-procNFe.xml`) e DANFE (`<chave>-danfe.pdf`) anexados, assunto com "[HOMOLOGAÇÃO]" quando for o caso; SMTP com STARTTLS obrigatório (ou SSL), senha só por variável de ambiente; testado com um SMTP falso local
+- [x] Comandos `danfe` e `email` no `dfe-cli`
+- [ ] Enviar um e-mail real
+- [ ] Marco: **DANFE aprovado pelo contador** (mandar `notas\<chave>-danfe.pdf`)
+- Limites conhecidos: as informações complementares cabem só no quadro da primeira folha (o excesso é cortado com "..."); DANFE paisagem e simplificado não foram feitos
 
 ---
 
@@ -343,6 +376,15 @@ e SVC-AN (contingência do RS), que entra na fase 7.
 > `notas\<chave>-procEvento-<tipo>-<seq>.xml` depois. Se ficar pendente ou sem resposta, reenviar o mesmo
 > evento (ou só descobrir o resultado): `evento --xml notas\<chave>-evento-<tipo>-<seq>.xml`. Para a
 > inutilização, basta repetir o mesmo comando.
+
+> [!example] DANFE e e-mail
+> ```powershell
+> java -jar dfe-cli\target\dfe-cli.jar danfe --xml notas\<chave>-procNFe.xml
+> java -jar dfe-cli\target\dfe-cli.jar email --xml notas\<chave>-procNFe.xml --para cliente@exemplo.com
+> ```
+> O `danfe` grava `notas\<chave>-danfe.pdf` (ou `--pdf <arquivo>`). O `email` usa as variáveis `NFE_SMTP_HOST`,
+> `NFE_SMTP_PORTA` (587), `NFE_SMTP_USUARIO`, `NFE_SMTP_SENHA`, `NFE_SMTP_REMETENTE` e `NFE_SMTP_SEGURANCA`
+> (`starttls`, `ssl` ou `nenhuma`). No Gmail, use uma "senha de app", não a senha da conta.
 
 > [!example] Rodar os testes
 > ```powershell

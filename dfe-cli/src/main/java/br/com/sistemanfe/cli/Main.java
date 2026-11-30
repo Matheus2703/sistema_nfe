@@ -1,5 +1,10 @@
 package br.com.sistemanfe.cli;
 
+import br.com.sistemanfe.danfe.DadosDanfe;
+import br.com.sistemanfe.danfe.GeradorDanfe;
+import br.com.sistemanfe.danfe.LeitorNFeProc;
+import br.com.sistemanfe.danfe.email.ConfiguracaoSmtp;
+import br.com.sistemanfe.danfe.email.EnvioNotaEmail;
 import br.com.sistemanfe.dfe.DfeException;
 import br.com.sistemanfe.dfe.certificado.CertificadoA1;
 import br.com.sistemanfe.dfe.certificado.TruststoreIcpBrasil;
@@ -88,6 +93,8 @@ public final class Main {
               java -jar dfe-cli.jar cce --pfx <arquivo.pfx> --xml <chave-procNFe.xml> --correcao "<texto>"
               java -jar dfe-cli.jar evento --pfx <arquivo.pfx> --xml <chave-evento-tipo-seq.xml>
               java -jar dfe-cli.jar inutilizar --pfx <arquivo.pfx> --serie <n> --inicio <n> --fim <n> --justificativa "<texto>"
+              java -jar dfe-cli.jar danfe --xml <chave-procNFe.xml> [--pdf <arquivo.pdf>]
+              java -jar dfe-cli.jar email --xml <chave-procNFe.xml> --para <endereço>
 
             emitir (só homologação):
               --nota <arquivo>      dados da nota (modelo: docs/nota-teste.exemplo.properties)
@@ -115,6 +122,19 @@ public final class Main {
               --justificativa <texto>   15 a 255 caracteres
               --ano <aa>                padrão: o ano atual
               --saida <pasta>           grava <Id>-inut.xml antes do envio e <Id>-procInut.xml (padrão: notas)
+
+            danfe (não usa certificado nem Sefaz):
+              --xml <arquivo>           o <chave>-procNFe.xml da nota
+              --pdf <arquivo>           onde gravar (padrão: <chave>-danfe.pdf na pasta do XML)
+              Sai "CANCELADA" se houver <chave>-procEvento-110111-01.xml na mesma pasta, e
+              "SEM VALOR FISCAL" se a nota for de homologação.
+
+            email (envia o XML e o DANFE em anexo):
+              --xml <arquivo>           o <chave>-procNFe.xml da nota
+              --para <endereço>         destinatário (vários: separados por vírgula)
+              Servidor nas variáveis NFE_SMTP_HOST, NFE_SMTP_PORTA (587), NFE_SMTP_USUARIO,
+              NFE_SMTP_SENHA, NFE_SMTP_REMETENTE (padrão: o usuário) e NFE_SMTP_SEGURANCA
+              (starttls, ssl ou nenhuma; padrão starttls).
 
             Opções comuns (todos os comandos que falam com a Sefaz):
               --ambiente homologacao|producao   (padrão: homologacao)
@@ -169,6 +189,8 @@ public final class Main {
                 case "cce" -> cartaCorrecao(opcoes);
                 case "evento" -> evento(opcoes);
                 case "inutilizar" -> inutilizar(opcoes);
+                case "danfe" -> danfe(opcoes);
+                case "email" -> email(opcoes);
                 default -> {
                     System.err.println("Comando desconhecido: " + args[0]);
                     System.err.println(AJUDA);
@@ -642,6 +664,52 @@ public final class Main {
     }
 
     /** Lê o {@code nfeProc} de uma nota autorizada de homologação. */
+    /** Gera o PDF do DANFE a partir do {@code nfeProc}. */
+    private static int danfe(Map<String, String> op) {
+        exigir(op, "xml");
+        Path xml = arquivoExistente(op.get("xml"));
+        DadosDanfe dados = LeitorNFeProc.ler(lerTexto(xml));
+        Path pasta = xml.toAbsolutePath().getParent();
+        boolean cancelada = Files.exists(pasta.resolve(dados.chave() + "-procEvento-110111-01.xml"));
+        Path pdf = op.containsKey("pdf") ? Path.of(op.get("pdf")) : pasta.resolve(dados.chave() + "-danfe.pdf");
+        byte[] conteudo = GeradorDanfe.gerar(dados, cancelada);
+        try {
+            if (pdf.toAbsolutePath().getParent() != null) {
+                Files.createDirectories(pdf.toAbsolutePath().getParent());
+            }
+            Files.write(pdf, conteudo);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Erro ao gravar " + pdf, e);
+        }
+        System.out.println("DANFE da nota " + dados.chave() + (dados.protocolo() == null ? " (sem protocolo)" : "")
+                + (cancelada ? ", marcado como CANCELADA" : "")
+                + (dados.homologacao() ? ", homologação (SEM VALOR FISCAL)" : ""));
+        System.out.println("PDF      : " + pdf.toAbsolutePath());
+        return OK;
+    }
+
+    /** Envia a nota (XML + DANFE) por e-mail. O servidor SMTP vem das variáveis de ambiente. */
+    private static int email(Map<String, String> op) {
+        exigir(op, "xml", "para");
+        Path xml = arquivoExistente(op.get("xml"));
+        String nfeProc = lerTexto(xml);
+        DadosDanfe dados = LeitorNFeProc.ler(nfeProc);
+        if (dados.protocolo() == null) {
+            throw new IllegalArgumentException("O arquivo não tem protocolo de autorização: use o <chave>-procNFe.xml.");
+        }
+        ConfiguracaoSmtp smtp = ConfiguracaoSmtp.deVariaveis(System.getenv());
+        boolean cancelada = Files.exists(xml.toAbsolutePath().getParent()
+                .resolve(dados.chave() + "-procEvento-110111-01.xml"));
+        if (cancelada) {
+            System.out.println("Atenção: a nota está CANCELADA; o DANFE vai marcado assim.");
+        }
+        System.out.println("Enviando a nota " + dados.chave() + " para " + op.get("para") + " por " + smtp.host()
+                + ":" + smtp.porta() + " (" + smtp.seguranca() + ") ...");
+        new EnvioNotaEmail(smtp).enviar(op.get("para"), dados, nfeProc, GeradorDanfe.gerar(dados, cancelada));
+        System.out.println("\nOK: e-mail enviado com o XML e o DANFE em anexo.");
+        return OK;
+    }
+
     private static NFeComProtocolo lerNFeAutorizada(String caminho) {
         NFeComProtocolo nota = NFeComProtocolo.ler(lerTexto(arquivoExistente(caminho)));
         if (nota.nfe().ambiente() != Ambiente.HOMOLOGACAO) {

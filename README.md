@@ -27,6 +27,8 @@ schemas oficiais, assinado e enviado direto aos web services da Sefaz.
 | **Primeira NF-e autorizada (cStat 100) na homologação** | ✅ 30/11/2026, protocolo `143260001912014` |
 | Cancelamento (110111), carta de correção (110110) e inutilização; comandos `cancelar`, `cce`, `evento` e `inutilizar` | ✅ testados com Sefaz falsa local (573, timeout, CC-e com sequência repetida) |
 | **Cancelamento, CC-e e inutilização na homologação** | ✅ 30/11/2026: CC-e 135, cancelamento 135 (nota 101), inutilização 102 |
+| DANFE A4 em PDF (módulo `dfe-danfe`) e envio por e-mail; comandos `danfe` e `email` | ✅ testados (código de barras lido por leitor real, SMTP falso local) |
+| **DANFE aprovado pelo contador** | ⏳ aguardando |
 
 ## Estrutura
 
@@ -36,6 +38,7 @@ sistema_nfe/
 │   └── src/main/resources/
 │       ├── schemas/PL_010h/       XSD oficiais da NF-e (Nota Técnica vigente)
 │       └── sefaz/webservices.properties   endereços dos web services
+├── dfe-danfe/  DANFE em PDF (PDFBox) e envio da nota por e-mail
 └── dfe-cli/    Linha de comando para testar a comunicação com a Sefaz
 ```
 
