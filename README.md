@@ -24,7 +24,7 @@ schemas oficiais, assinado e enviado direto aos web services da Sefaz.
 | NF-e mínima (CSOSN 102), chave de acesso, assinatura XMLDSig e lote `enviNFe` | ✅ validados nos XSD oficiais |
 | Autorização síncrona (`NFeAutorizacao4`), `nfeProc` e consulta protocolo (`NFeConsultaProtocolo4`) | ✅ testados com Sefaz falsa local (timeout, 103, 204) |
 | Comandos `emitir` e `consultar` no `dfe-cli` (só homologação) | ✅ modelo da nota em `docs/nota-teste.exemplo.properties` |
-| **Primeira NF-e autorizada (cStat 100) na homologação** | ⏳ falta rodar com os dados reais da empresa |
+| **Primeira NF-e autorizada (cStat 100) na homologação** | ✅ 30/11/2026, protocolo `143260001912014` |
 
 ## Estrutura
 

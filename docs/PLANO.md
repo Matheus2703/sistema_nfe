@@ -10,7 +10,7 @@ tags:
   - sefaz-rs
   - java
 status: em-andamento
-fase_atual: 1 - Núcleo NF-e
+fase_atual: 2 - Eventos
 atualizado: 2026-11-30
 repositorio: https://github.com/Matheus2703/sistema_nfe
 branch: main
@@ -32,6 +32,23 @@ multiempresa, com interface web. Começa em **homologação**.
 ---
 
 ## Situação atual
+
+> [!success] Fase 1 concluída em 30/11/2026: primeira NF-e autorizada
+> A homologação real da Sefaz RS autorizou a NF-e série 1, número 1 na primeira tentativa:
+> **cStat 100, "Autorizado o uso da NF-e"**, protocolo `143260001912014` (30/11/2026 12:09:17),
+> chave `43261129087696000117550010000000011140658711`. O `nfeProc` foi gravado com o `digVal` igual ao
+> `DigestValue` da assinatura, e a consulta pela chave (`consultar`) confirmou o 100. Código testado
+> (167 testes passando, mais 1 que só roda com o certificado real). Próxima: **Fase 2**, cancelamento e
+> carta de correção, usando esta nota.
+
+### Teste real da Fase 1 (30/11/2026)
+
+| # | Passo | Resultado |
+|---|---|---|
+| 1 | Senha do `.pfx` em `NFE_PFX_SENHA` com `setx` | Recusada: no PowerShell com aspas duplas o `$` da senha é expandido; no `cmd`, `setx X 'senha'` grava as aspas simples junto. Regravada sem aspas extras |
+| 2 | `status` | ✅ cStat 107 |
+| 3 | `emitir --nota nota-teste.properties --numero 1` | ✅ **cStat 100**, protocolo `143260001912014`, `nfeProc` gravado em `notas\` |
+| 4 | `consultar --chave ...` | ✅ cStat 100, mesmo protocolo |
 
 > [!success] Fase 0 concluída em 27/11/2026
 > A homologação real da Sefaz RS respondeu **cStat 107** ("Servico em Operacao", tMed 1 s), com
@@ -78,7 +95,8 @@ multiempresa, com interface web. Começa em **homologação**.
 - [x] Fase 1: NF-e mínima, assinatura XMLDSig e validação contra o `enviNFe` ([PR #3](https://github.com/Matheus2703/sistema_nfe/pull/3), mergeado em 27/11/2026)
 - [x] Fase 1: autorização síncrona, `nfeProc` e consulta protocolo (código e testes com Sefaz falsa, 30/11/2026)
 - [x] Fase 1: comandos `emitir` e `consultar` no `dfe-cli` (30/11/2026)
-- [ ] Fase 1: preencher a nota de teste com os dados reais da empresa e rodar o `emitir` na homologação: marco **cStat 100**
+- [x] Fase 1: marco **cStat 100** na homologação real (30/11/2026, protocolo `143260001912014`)
+- [ ] Merge do [PR #6](https://github.com/Matheus2703/sistema_nfe/pull/6) e início da **Fase 2** (cancelamento 110111 e CC-e 110110)
 
 ---
 
@@ -139,7 +157,7 @@ graph TD
 | Fase | Entrega | Marco | Estimativa | Status |
 |---|---|---|---|---|
 | **0. Fundação** | Maven, XSD → JAXB, certificado, TLS mútuo, SOAP | `NfeStatusServico4` responde **107** | 1 semana | ✅ 107 em 27/11/2026 |
-| **1. Núcleo NF-e** | XML mínimo (CSOSN 102), chave de acesso, assinatura, autorização síncrona, `nfeProc`, consulta protocolo | **Primeira NF-e autorizada (100)** | 2–3 semanas | 🟡 em andamento |
+| **1. Núcleo NF-e** | XML mínimo (CSOSN 102), chave de acesso, assinatura, autorização síncrona, `nfeProc`, consulta protocolo | **Primeira NF-e autorizada (100)** | 2–3 semanas | ✅ 100 em 30/11/2026 |
 | **2. Eventos** | Cancelamento (110111), CC-e (110110), inutilização | Cancelar e corrigir nota de teste | 1 semana | ⚪ |
 | **3. DANFE** | PDF A4 conforme MOC, e-mail com XML + PDF | DANFE aprovado pelo contador | 1–2 semanas | ⚪ |
 | **4. Multiempresa e web** | Empresas, usuários, cofre de certificados, produtos, clientes, naturezas, séries, painel | Duas empresas emitindo isoladas | 2–3 semanas | ⚪ |
@@ -166,7 +184,7 @@ graph TD
 - [x] Testes: 30 passando, mais 1 que só roda com o certificado real
 - [x] **cStat 107 na homologação real da Sefaz RS** (27/11/2026)
 
-### Fase 1: checklist (em andamento)
+### Fase 1: checklist
 
 - [x] Gerar `chave de acesso` (44 dígitos, dígito verificador módulo 11): `ChaveAcesso` gera, valida, decompõe e devolve o `Id` da `infNFe`; aceita CNPJ alfanumérico; `cNF` sorteado fora da rejeição 897
 - [x] Montar `<NFe>` mínima: emitente, destinatário, 1 item, CSOSN 102, pagamento, totais: `MontadorNFe` monta a partir de objetos simples (`DadosNFe`), com PIS/COFINS CST 99 zerados e sem transporte, e recusa antes do envio o que a Sefaz rejeitaria (CFOP que não combina com o destino, não contribuinte sem consumidor final, pagamentos que não fecham com o total)
@@ -179,7 +197,7 @@ graph TD
 - [x] Comando `emitir` no `dfe-cli`: lê a nota de um `.properties` ([modelo](nota-teste.exemplo.properties)), monta, assina, grava `notas/<chave>-nfe.xml` **antes** do envio, envia, resolve timeout/103/204 pela consulta e grava `notas/<chave>-procNFe.xml`. `emitir --xml` reenvia a mesma nota sem renumerar; `consultar --xml` recupera o `nfeProc` depois. Só homologação
 - [x] O `nfeProc` só aceita protocolo cujo `digVal` é o `DigestValue` da assinatura da nota (protocolo de outra versão da nota é recusado)
 - [x] Regras de homologação aplicadas automaticamente: com `tpAmb=2`, o nome do destinatário vira o texto exigido; o CNPJ do certificado é conferido com o do emitente. Se a IE está ativa no RS, só a Sefaz confere
-- [ ] Marco: **cStat 100, Autorizado o uso da NF-e**
+- [x] Marco: **cStat 100, Autorizado o uso da NF-e** (30/11/2026, NF-e série 1 nº 1, protocolo `143260001912014`)
 
 ---
 
@@ -249,7 +267,9 @@ e SVC-AN (contingência do RS), que entra na fase 7.
 > java -jar dfe-cli\target\dfe-cli.jar status --pfx "C:\caminho\certificado.pfx"
 > ```
 > Opções: `--modelo nfce`, `--ambiente producao`, `--tls 1.2|1.3|auto`, `--verbose`, `--truststore arquivo.p12`.
-> A senha é pedida no terminal ou lida da variável `NFE_PFX_SENHA`.
+> A senha é pedida no terminal ou lida da variável `NFE_PFX_SENHA`. Para gravá-la no PowerShell use aspas
+> simples (`setx NFE_PFX_SENHA 'senha'`): com aspas duplas, um `$` na senha é trocado. No `cmd`, não use aspas
+> simples (elas são gravadas junto).
 > O comando imprime a "Cadeia enviada": o último certificado deve ter sido emitido por uma raiz ICP-Brasil.
 
 > [!example] Ver o handshake TLS (se vier HTTP 403)
