@@ -120,9 +120,9 @@ multiempresa, com interface web. Começa em **homologação**.
 - [x] Fase 1: autorização síncrona, `nfeProc` e consulta protocolo (código e testes com Sefaz falsa, 30/11/2026)
 - [x] Fase 1: comandos `emitir` e `consultar` no `dfe-cli` (30/11/2026)
 - [x] Fase 1: marco **cStat 100** na homologação real (30/11/2026, protocolo `143260001912014`)
-- [ ] Merge do [PR #6](https://github.com/Matheus2703/sistema_nfe/pull/6) (Fase 1)
+- [x] Merge do [PR #6](https://github.com/Matheus2703/sistema_nfe/pull/6) (Fase 1, mergeado em 30/11/2026)
 - [x] Fase 2: cancelamento, CC-e e inutilização, com marco na homologação real (30/11/2026)
-- [ ] Merge do PR da Fase 2 e início da **Fase 3** (DANFE)
+- [ ] Merge do [PR #7](https://github.com/Matheus2703/sistema_nfe/pull/7) (Fase 2) e início da **Fase 3** (DANFE)
 
 ---
 
