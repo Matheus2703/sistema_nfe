@@ -14,6 +14,7 @@
 
     <modules>
         <module>dfe-core</module>
+        <module>dfe-danfe</module>
         <module>dfe-cli</module>
     </modules>
 
@@ -27,6 +28,9 @@
         <bouncycastle.version>1.80</bouncycastle.version>
         <junit.version>5.11.4</junit.version>
         <assertj.version>3.27.3</assertj.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
+        <zxing.version>3.5.4</zxing.version>
+        <angus-mail.version>2.0.5</angus-mail.version>
     </properties>
 
     <dependencyManagement>
@@ -35,6 +39,29 @@
                 <groupId>br.com.sistemanfe</groupId>
                 <artifactId>dfe-core</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>br.com.sistemanfe</groupId>
+                <artifactId>dfe-danfe</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <!-- PDF do DANFE (Apache 2.0). -->
+            <dependency>
+                <groupId>org.apache.pdfbox</groupId>
+                <artifactId>pdfbox</artifactId>
+                <version>${pdfbox.version}</version>
+            </dependency>
+            <!-- Código de barras Code128 da chave (e QR Code da NFC-e, fase 6). Apache 2.0. -->
+            <dependency>
+                <groupId>com.google.zxing</groupId>
+                <artifactId>core</artifactId>
+                <version>${zxing.version}</version>
+            </dependency>
+            <!-- Envio do XML e do DANFE por e-mail (Jakarta Mail). -->
+            <dependency>
+                <groupId>org.eclipse.angus</groupId>
+                <artifactId>angus-mail</artifactId>
+                <version>${angus-mail.version}</version>
             </dependency>
             <dependency>
                 <groupId>jakarta.xml.bind</groupId>

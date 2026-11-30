@@ -53,6 +53,14 @@ class MainTest {
     }
 
     @Test
+    void danfeEEmailPedemOArquivoDaNota() {
+        assertThat(Main.executar(new String[]{"danfe"})).isEqualTo(Main.USO);
+        assertThat(Main.executar(new String[]{"danfe", "--xml", "nao-existe.xml"})).isEqualTo(Main.USO);
+        assertThat(Main.executar(new String[]{"email", "--xml", "a.xml"})).isEqualTo(Main.USO);
+        assertThat(Main.executar(new String[]{"email", "--para", "a@b.c"})).isEqualTo(Main.USO);
+    }
+
+    @Test
     void inutilizarValidaFaixaEAmbienteAntesDeAbrirOCertificado() {
         assertThat(Main.executar(new String[]{"inutilizar", "--serie", "1", "--inicio", "5"})).isEqualTo(Main.USO);
         assertThat(Main.executar(new String[]{"inutilizar", "--serie", "1", "--inicio", "5", "--fim", "3",
