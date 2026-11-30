@@ -12,8 +12,9 @@ class Relogio {
 
     static final ZoneId FUSO = ZoneId.of("America/Sao_Paulo");
 
+    /** O método não pode se chamar "relogio": colidiria com o nome do bean desta própria classe. */
     @Bean
-    Clock relogio() {
+    Clock clock() {
         return Clock.system(FUSO);
     }
 }

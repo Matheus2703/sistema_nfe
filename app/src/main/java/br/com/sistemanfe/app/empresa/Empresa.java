@@ -10,6 +10,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.OffsetDateTime;
 
@@ -43,7 +45,8 @@ public class Empresa {
     private String codigoMunicipio;
     @Column(nullable = false)
     private String municipio;
-    @Column(nullable = false, columnDefinition = "char(2)")
+    @Column(nullable = false, length = 2)
+    @JdbcTypeCode(SqlTypes.CHAR)
     private String uf;
     @Column(nullable = false)
     private String cep;

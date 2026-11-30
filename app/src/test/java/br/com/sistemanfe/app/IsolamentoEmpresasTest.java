@@ -35,7 +35,7 @@ class IsolamentoEmpresasTest extends TesteIntegracao {
 
     @Test
     void semLoginVaiParaATelaDeEntrada() throws Exception {
-        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/login"));
+        mvc.perform(get("/")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/login"));
         mvc.perform(get("/login")).andExpect(status().isOk()).andExpect(content().string(containsString("Entrar")));
     }
 
