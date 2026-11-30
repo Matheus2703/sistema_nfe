@@ -2,6 +2,8 @@ package br.com.sistemanfe.dfe.servico;
 
 import br.com.sistemanfe.dfe.nfe.ProtocoloNFe;
 
+import java.util.List;
+
 /**
  * Retorno da consulta protocolo ({@code retConsSitNFe}).
  *
@@ -9,6 +11,7 @@ import br.com.sistemanfe.dfe.nfe.ProtocoloNFe;
  * (pode ser enviada), 562/613 chave com erro.
  *
  * @param protocolo protocolo de autorização ou denegação; nulo se a nota não existe na Sefaz
+ * @param procEventos eventos registrados para a nota ({@code <procEventoNFe>}, como vieram): cancelamento, CC-e...
  * @param xmlRetorno XML original devolvido pela Sefaz (para auditoria)
  */
 public record RetornoConsultaProtocolo(
@@ -20,7 +23,12 @@ public record RetornoConsultaProtocolo(
         String dhRecbto,
         String chNFe,
         ProtocoloNFe protocolo,
+        List<String> procEventos,
         String xmlRetorno) {
+
+    public RetornoConsultaProtocolo {
+        procEventos = procEventos == null ? List.of() : List.copyOf(procEventos);
+    }
 
     public static final String NAO_CONSTA = "217";
     public static final String CANCELADA = "101";

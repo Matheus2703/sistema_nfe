@@ -25,6 +25,8 @@ schemas oficiais, assinado e enviado direto aos web services da Sefaz.
 | Autorização síncrona (`NFeAutorizacao4`), `nfeProc` e consulta protocolo (`NFeConsultaProtocolo4`) | ✅ testados com Sefaz falsa local (timeout, 103, 204) |
 | Comandos `emitir` e `consultar` no `dfe-cli` (só homologação) | ✅ modelo da nota em `docs/nota-teste.exemplo.properties` |
 | **Primeira NF-e autorizada (cStat 100) na homologação** | ✅ 30/11/2026, protocolo `143260001912014` |
+| Cancelamento (110111), carta de correção (110110) e inutilização; comandos `cancelar`, `cce`, `evento` e `inutilizar` | ✅ testados com Sefaz falsa local (573, timeout, CC-e com sequência repetida) |
+| **Cancelamento, CC-e e inutilização na homologação** | ✅ 30/11/2026: CC-e 135, cancelamento 135 (nota 101), inutilização 102 |
 
 ## Estrutura
 

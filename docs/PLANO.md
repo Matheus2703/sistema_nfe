@@ -10,7 +10,7 @@ tags:
   - sefaz-rs
   - java
 status: em-andamento
-fase_atual: 2 - Eventos
+fase_atual: 3 - DANFE
 atualizado: 2026-11-30
 repositorio: https://github.com/Matheus2703/sistema_nfe
 branch: main
@@ -32,6 +32,30 @@ multiempresa, com interface web. Começa em **homologação**.
 ---
 
 ## Situação atual
+
+> [!success] Fase 2 concluída em 30/11/2026: carta de correção, cancelamento e inutilização
+> Na homologação real da Sefaz RS, todos na primeira tentativa, usando a nota de teste da Fase 1
+> (chave `43261129087696000117550010000000011140658711`):
+> - **CC-e nº 1: cStat 135**, "Evento registrado e vinculado a NF-e", protocolo `143260001912333`;
+> - **cancelamento: cStat 135**, protocolo `143260001912336`; a consulta da nota passou a responder
+>   **101, "Cancelamento de NF-e homologado"**;
+> - **inutilização** da série 1, nº 2: **cStat 102**, protocolo `143260001912341`.
+>
+> Também testados de verdade: reenviar o mesmo cancelamento (a Sefaz responde 573, duplicidade, e o sistema
+> recupera o evento registrado pela consulta da nota, com o mesmo protocolo) e repetir a mesma inutilização
+> (pedido idêntico, a Sefaz responde 563). Código testado: 194 testes passando, mais 1 que só roda com o
+> certificado real. Próxima: **Fase 3**, DANFE.
+
+### Teste real da Fase 2 (30/11/2026)
+
+| # | Comando | Resultado |
+|---|---|---|
+| 1 | `cce --xml notas\<chave>-procNFe.xml --correcao "..."` | ✅ **135**, protocolo `143260001912333`, `procEventoNFe` gravado |
+| 2 | `cancelar --xml notas\<chave>-procNFe.xml --justificativa "..."` | ✅ **135**, protocolo `143260001912336`, `procEventoNFe` gravado |
+| 3 | `evento --xml notas\<chave>-evento-110111-01.xml` (reenvio) | ✅ 573 recuperado pela consulta: registrado, mesmo protocolo |
+| 4 | `consultar --chave <chave>` | ✅ **101**, cancelamento homologado |
+| 5 | `inutilizar --serie 1 --inicio 2 --fim 2 --justificativa "..."` | ✅ **102**, protocolo `143260001912341`, `ProcInutNFe` gravado |
+| 6 | O mesmo `inutilizar` de novo | ✅ pedido idêntico; 563, faixa já inutilizada |
 
 > [!success] Fase 1 concluída em 30/11/2026: primeira NF-e autorizada
 > A homologação real da Sefaz RS autorizou a NF-e série 1, número 1 na primeira tentativa:
@@ -96,7 +120,9 @@ multiempresa, com interface web. Começa em **homologação**.
 - [x] Fase 1: autorização síncrona, `nfeProc` e consulta protocolo (código e testes com Sefaz falsa, 30/11/2026)
 - [x] Fase 1: comandos `emitir` e `consultar` no `dfe-cli` (30/11/2026)
 - [x] Fase 1: marco **cStat 100** na homologação real (30/11/2026, protocolo `143260001912014`)
-- [ ] Merge do [PR #6](https://github.com/Matheus2703/sistema_nfe/pull/6) e início da **Fase 2** (cancelamento 110111 e CC-e 110110)
+- [x] Merge do [PR #6](https://github.com/Matheus2703/sistema_nfe/pull/6) (Fase 1, mergeado em 30/11/2026)
+- [x] Fase 2: cancelamento, CC-e e inutilização, com marco na homologação real (30/11/2026)
+- [ ] Merge do [PR #7](https://github.com/Matheus2703/sistema_nfe/pull/7) (Fase 2) e início da **Fase 3** (DANFE)
 
 ---
 
@@ -132,7 +158,7 @@ graph TD
 | Módulo | Situação | Responsabilidade |
 |---|---|---|
 | `dfe-core` | ✅ criado | Schemas JAXB, certificado A1, TLS mútuo, SOAP, validação XSD, serviços Sefaz |
-| `dfe-cli` | ✅ criado | Linha de comando para testes (`certificado`, `truststore`, `status`, `emitir`, `consultar`) |
+| `dfe-cli` | ✅ criado | Linha de comando para testes (`certificado`, `truststore`, `status`, `emitir`, `consultar`, `cce`, `cancelar`, `evento`, `inutilizar`) |
 | `dfe-danfe` | fase 3 | PDF do DANFE (A4) e DANFE NFC-e (80 mm) |
 | `fiscal` | fase 5 | Motor de cálculo do Simples Nacional |
 | `app` | fase 4 | Web, autenticação, multiempresa, cadastros, fila, painel |
@@ -142,12 +168,13 @@ graph TD
 | Pacote | Classes |
 |---|---|
 | `comum` | `Ambiente`, `UF`, `ModeloDocumento`, `FormaEmissao` (`tpEmis`) |
-| `nfe` | `ChaveAcesso` (44 caracteres, DV módulo 11 com CNPJ alfanumérico, `cNF` aleatório, `Id` da `infNFe`), `MontadorNFe` (NF-e mínima a partir de `DadosNFe`: `Emitente`, `Destinatario`, `ItemNFe`, `Pagamento`), `NFeAssinada`, `LoteNFe` (`enviNFe` síncrono validado no XSD), `ProtocoloNFe` (`protNFe` de qualquer retorno), `NFeProcessada` (`nfeProc` validado no XSD) |
+| `nfe` | `ChaveAcesso` (44 caracteres, DV módulo 11 com CNPJ alfanumérico, `cNF` aleatório, `Id` da `infNFe`), `MontadorNFe` (NF-e mínima a partir de `DadosNFe`: `Emitente`, `Destinatario`, `ItemNFe`, `Pagamento`), `NFeAssinada`, `LoteNFe` (`enviNFe` síncrono validado no XSD), `ProtocoloNFe` (`protNFe` de qualquer retorno), `NFeProcessada` (`nfeProc` validado no XSD), `NFeComProtocolo` (lê um `nfeProc` gravado), `PedidoInutilizacao` (`inutNFe` assinado e `ProcInutNFe`) |
+| `evento` | `TipoEvento` (cancelamento 110111, CC-e 110110, com o schema de cada um), `EventoNFe` (`evento` assinado, `Id` = `ID` + tipo + chave + sequência), `RetornoEvento` (`retEvento`), `EventoProcessado` (`procEventoNFe` validado no XSD) |
 | `assinatura` | `AssinadorXml` (XMLDSig enveloped, C14N, RSA-SHA1, `Reference URI="#Id"`, só o `X509Certificate` no `KeyInfo`) |
 | `certificado` | `CertificadoA1` (CNPJ pelo OID ICP-Brasil 2.16.76.1.3.3, validade), `TruststoreIcpBrasil` |
 | `xml` | `Xml` (sem prefixos de namespace, leitura protegida contra XXE), `ValidadorXsd` |
 | `ws` | `CatalogoWebServices`, `ContextoTls`, `EnvelopeSoap`, `ClienteSefaz`, `ServicoSefaz` |
-| `servico` | `ConsultaStatusServico`, `AutorizacaoNFe` (`NFeAutorizacao4`), `ConsultaProtocolo` (`NFeConsultaProtocolo4`), `EmissaoNFe` (fluxo completo: envio, duplicidade 204, lote 103 e timeout resolvidos pela consulta da chave) e os retornos de cada um |
+| `servico` | `ConsultaStatusServico`, `AutorizacaoNFe` (`NFeAutorizacao4`), `ConsultaProtocolo` (`NFeConsultaProtocolo4`), `EmissaoNFe` (fluxo completo: envio, duplicidade 204, lote 103 e timeout resolvidos pela consulta da chave), `RecepcaoEvento` (`NFeRecepcaoEvento4`), `RegistroEvento` (fluxo do evento: duplicidade 573 e timeout resolvidos pelos eventos que a consulta protocolo devolve), `InutilizacaoNumeracao` (`NFeInutilizacao4`) e os retornos de cada um |
 | gerado | `br.inf.portalfiscal.nfe.*` a partir dos XSD **PL_010h** (já com IBS/CBS); `br.inf.portalfiscal.nfe.conssit.*` para a consulta protocolo, à parte porque o `leiauteConsSitNFe` redefine `TProtNFe` e `TVerNFe` |
 
 ---
@@ -158,7 +185,7 @@ graph TD
 |---|---|---|---|---|
 | **0. Fundação** | Maven, XSD → JAXB, certificado, TLS mútuo, SOAP | `NfeStatusServico4` responde **107** | 1 semana | ✅ 107 em 27/11/2026 |
 | **1. Núcleo NF-e** | XML mínimo (CSOSN 102), chave de acesso, assinatura, autorização síncrona, `nfeProc`, consulta protocolo | **Primeira NF-e autorizada (100)** | 2–3 semanas | ✅ 100 em 30/11/2026 |
-| **2. Eventos** | Cancelamento (110111), CC-e (110110), inutilização | Cancelar e corrigir nota de teste | 1 semana | ⚪ |
+| **2. Eventos** | Cancelamento (110111), CC-e (110110), inutilização | Cancelar e corrigir nota de teste | 1 semana | ✅ 135/135/102 em 30/11/2026 |
 | **3. DANFE** | PDF A4 conforme MOC, e-mail com XML + PDF | DANFE aprovado pelo contador | 1–2 semanas | ⚪ |
 | **4. Multiempresa e web** | Empresas, usuários, cofre de certificados, produtos, clientes, naturezas, séries, painel | Duas empresas emitindo isoladas | 2–3 semanas | ⚪ |
 | **5. Motor fiscal Simples** | CSOSN 101/102/103/201/202/500/900, ST, DIFAL, IBS/CBS | Casos validados pelo contador | 2 semanas | ⚪ |
@@ -198,6 +225,18 @@ graph TD
 - [x] O `nfeProc` só aceita protocolo cujo `digVal` é o `DigestValue` da assinatura da nota (protocolo de outra versão da nota é recusado)
 - [x] Regras de homologação aplicadas automaticamente: com `tpAmb=2`, o nome do destinatário vira o texto exigido; o CNPJ do certificado é conferido com o do emitente. Se a IE está ativa no RS, só a Sefaz confere
 - [x] Marco: **cStat 100, Autorizado o uso da NF-e** (30/11/2026, NF-e série 1 nº 1, protocolo `143260001912014`)
+
+### Fase 2: checklist
+
+- [x] Evento genérico assinado (`EventoNFe`): `infEvento` com `Id` = `ID` + `tpEvento` + chave + `nSeqEvento` (2 dígitos), `cOrgao` da UF da chave, CNPJ do emitente conferido com o do certificado, `dhEvento` com fuso; cada tipo validado no seu próprio schema (`eventoCancNFe`, `CCe`). Montado em DOM, sem JAXB, porque cada leiaute de evento redefine `TEvento`
+- [x] Textos (`xJust`, `xCorrecao`) com espaços e quebras de linha juntados, tamanho conferido e caracteres fora do Latin-1 recusados antes do envio (o schema não aceita)
+- [x] Cancelamento (110111): sequência 1, protocolo de autorização da nota, justificativa de 15 a 255 caracteres
+- [x] Carta de correção (110110): sequência de 1 a 20 (o `cce` usa a seguinte às já gravadas), `xCondUso` fixo na forma sem acentos
+- [x] `NFeRecepcaoEvento4` com lote `envEvento` validado no XSD; `procEventoNFe` com o evento assinado e o `retEvento` como veio
+- [x] Duplicidade (573) e timeout: a consulta protocolo agora devolve os `procEventoNFe` da nota; o evento é encontrado pelo `Id` e conferido pelo conteúdo (outra CC-e com a mesma sequência vira `OUTRO_REGISTRADO`)
+- [x] Inutilização (`NFeInutilizacao4`): `inutNFe` assinado, `ProcInutNFe` (o schema oficial usa P maiúsculo); o pedido não tem data, então repetir o comando gera o mesmo XML e é seguro
+- [x] Comandos `cce`, `cancelar`, `evento` (reenvio ou recuperação de um evento já assinado) e `inutilizar` no `dfe-cli`, só homologação; o evento é gravado antes do envio e apagado se a Sefaz o recusar
+- [x] Marco: **CC-e 135, cancelamento 135 (nota 101) e inutilização 102** na homologação real (30/11/2026)
 
 ---
 
@@ -292,6 +331,18 @@ e SVC-AN (contingência do RS), que entra na fase 7.
 > java -jar dfe-cli\target\dfe-cli.jar emitir --pfx "C:\caminho\certificado.pfx" --xml notas\<chave>-nfe.xml
 > ```
 > O segundo só quando a consulta disser que a Sefaz não conhece a nota (217).
+
+> [!example] Carta de correção, cancelamento e inutilização (homologação)
+> ```powershell
+> java -jar dfe-cli\target\dfe-cli.jar cce --pfx "C:\caminho\certificado.pfx" --xml notas\<chave>-procNFe.xml --correcao "texto da correção"
+> java -jar dfe-cli\target\dfe-cli.jar cancelar --pfx "C:\caminho\certificado.pfx" --xml notas\<chave>-procNFe.xml --justificativa "motivo do cancelamento"
+> java -jar dfe-cli\target\dfe-cli.jar inutilizar --pfx "C:\caminho\certificado.pfx" --serie 1 --inicio 2 --fim 2 --justificativa "motivo da inutilização"
+> ```
+> Cada CC-e substitui a anterior: repita nela todas as correções já feitas. O cancelamento só vale até 24 horas
+> depois da autorização. Os eventos são gravados em `notas\<chave>-evento-<tipo>-<seq>.xml` antes do envio e
+> `notas\<chave>-procEvento-<tipo>-<seq>.xml` depois. Se ficar pendente ou sem resposta, reenviar o mesmo
+> evento (ou só descobrir o resultado): `evento --xml notas\<chave>-evento-<tipo>-<seq>.xml`. Para a
+> inutilização, basta repetir o mesmo comando.
 
 > [!example] Rodar os testes
 > ```powershell

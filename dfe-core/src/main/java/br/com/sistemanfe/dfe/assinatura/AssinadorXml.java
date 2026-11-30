@@ -41,6 +41,26 @@ public final class AssinadorXml {
     private AssinadorXml() {
     }
 
+    /**
+     * Confere se o certificado pode assinar pelo CNPJ informado: a Sefaz exige a mesma raiz (8 primeiros
+     * caracteres) entre o CNPJ do certificado e o do emitente/autor (rejeição 213 na NF-e, 574/575 nos eventos).
+     *
+     * @param documento o que vai ser assinado, para a mensagem de erro (ex.: "a NF-e", "o evento")
+     */
+    public static void conferirCnpj(CertificadoA1 certificado, String cnpj, String documento) {
+        String cnpjCertificado = certificado.cnpj().orElseThrow(() -> new DfeException(
+                "O certificado de " + certificado.nomeTitular() + " não tem CNPJ: " + documento
+                        + " precisa ser assinado(a) pelo e-CNPJ do emitente."));
+        if (!raiz(cnpjCertificado).equals(raiz(cnpj))) {
+            throw new DfeException("O certificado é do CNPJ " + cnpjCertificado + ", mas " + documento + " é do "
+                    + cnpj + ". A raiz do CNPJ (8 primeiros caracteres) precisa ser a mesma.");
+        }
+    }
+
+    private static String raiz(String cnpj) {
+        return cnpj == null || cnpj.length() < 8 ? String.valueOf(cnpj) : cnpj.substring(0, 8);
+    }
+
     /** Assina o elemento e acrescenta a {@code <Signature>} ao final do elemento pai. */
     public static void assinar(Element elemento, CertificadoA1 certificado) {
         String id = elemento.getAttribute("Id");

@@ -10,8 +10,6 @@ import br.com.sistemanfe.dfe.ws.ServicoSefaz;
 import br.com.sistemanfe.dfe.xml.Xml;
 import br.inf.portalfiscal.nfe.TRetEnviNFe;
 import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
 import java.net.URI;
 
@@ -60,13 +58,6 @@ public final class AutorizacaoNFe {
     }
 
     static Element filho(Element pai, String nomeLocal) {
-        NodeList filhos = pai.getChildNodes();
-        for (int i = 0; i < filhos.getLength(); i++) {
-            Node n = filhos.item(i);
-            if (n instanceof Element e && nomeLocal.equals(e.getLocalName()) && Xml.NS_NFE.equals(e.getNamespaceURI())) {
-                return e;
-            }
-        }
-        return null;
+        return Xml.filho(pai, nomeLocal);
     }
 }
