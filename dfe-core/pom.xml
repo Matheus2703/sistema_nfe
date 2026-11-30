@@ -50,8 +50,9 @@
             <!--
               Gera as classes Java a partir dos XSD oficiais.
               Para cada nova Nota Técnica: trocar a pasta de schemas e rodar o build.
-              Os schemas de eventos (cancelamento, CC-e...) redefinem tipos com o
-              mesmo nome e serão gerados em execuções separadas, na fase 2.
+              Os eventos (cancelamento, CC-e) e a inutilização não usam classes geradas:
+              cada leiaute de evento redefine TEvento, então são montados em DOM
+              (pacote evento e PedidoInutilizacao) e validados no XSD de cada tipo.
             -->
             <plugin>
                 <groupId>org.jvnet.jaxb</groupId>

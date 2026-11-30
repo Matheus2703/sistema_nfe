@@ -6,17 +6,25 @@ import br.com.sistemanfe.dfe.certificado.TruststoreIcpBrasil;
 import br.com.sistemanfe.dfe.comum.Ambiente;
 import br.com.sistemanfe.dfe.comum.ModeloDocumento;
 import br.com.sistemanfe.dfe.comum.UF;
+import br.com.sistemanfe.dfe.evento.EventoNFe;
+import br.com.sistemanfe.dfe.evento.TipoEvento;
 import br.com.sistemanfe.dfe.nfe.ChaveAcesso;
 import br.com.sistemanfe.dfe.nfe.DadosNFe;
 import br.com.sistemanfe.dfe.nfe.MontadorNFe;
 import br.com.sistemanfe.dfe.nfe.NFeAssinada;
+import br.com.sistemanfe.dfe.nfe.NFeComProtocolo;
 import br.com.sistemanfe.dfe.nfe.NFeProcessada;
+import br.com.sistemanfe.dfe.nfe.PedidoInutilizacao;
 import br.com.sistemanfe.dfe.nfe.ProtocoloNFe;
 import br.com.sistemanfe.dfe.servico.ConsultaProtocolo;
 import br.com.sistemanfe.dfe.servico.ConsultaStatusServico;
 import br.com.sistemanfe.dfe.servico.EmissaoNFe;
+import br.com.sistemanfe.dfe.servico.InutilizacaoNumeracao;
+import br.com.sistemanfe.dfe.servico.RegistroEvento;
 import br.com.sistemanfe.dfe.servico.ResultadoEmissao;
+import br.com.sistemanfe.dfe.servico.ResultadoEvento;
 import br.com.sistemanfe.dfe.servico.RetornoConsultaProtocolo;
+import br.com.sistemanfe.dfe.servico.RetornoInutilizacao;
 import br.com.sistemanfe.dfe.servico.RetornoStatusServico;
 import br.com.sistemanfe.dfe.ws.CatalogoWebServices;
 import br.com.sistemanfe.dfe.ws.ClienteSefaz;
@@ -37,6 +45,7 @@ import java.security.cert.X509Certificate;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.time.Year;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -75,6 +84,10 @@ public final class Main {
               java -jar dfe-cli.jar emitir --pfx <arquivo.pfx> --xml <chave-nfe.xml> [opções]
               java -jar dfe-cli.jar consultar --pfx <arquivo.pfx> --xml <chave-nfe.xml> [opções]
               java -jar dfe-cli.jar consultar --pfx <arquivo.pfx> --chave <44 dígitos> [--ambiente ...]
+              java -jar dfe-cli.jar cancelar --pfx <arquivo.pfx> --xml <chave-procNFe.xml> --justificativa "<texto>"
+              java -jar dfe-cli.jar cce --pfx <arquivo.pfx> --xml <chave-procNFe.xml> --correcao "<texto>"
+              java -jar dfe-cli.jar evento --pfx <arquivo.pfx> --xml <chave-evento-tipo-seq.xml>
+              java -jar dfe-cli.jar inutilizar --pfx <arquivo.pfx> --serie <n> --inicio <n> --fim <n> --justificativa "<texto>"
 
             emitir (só homologação):
               --nota <arquivo>      dados da nota (modelo: docs/nota-teste.exemplo.properties)
@@ -87,7 +100,23 @@ public final class Main {
               --xml <arquivo>       consulta a nota do arquivo e, se autorizada, grava o <chave>-procNFe.xml
               --chave <chave>       só consulta (ambiente padrão: homologacao)
 
-            Opções comuns (status, emitir, consultar):
+            cancelar, cce, evento (só homologação):
+              --xml <arquivo>          cancelar/cce: o <chave>-procNFe.xml da nota autorizada;
+                                       evento: um evento já assinado (reenvia ou recupera o resultado)
+              --justificativa <texto>  motivo do cancelamento (15 a 255 caracteres)
+              --correcao <texto>       texto da carta de correção (15 a 1000 caracteres); cada CC-e substitui
+                                       a anterior, então repita as correções já feitas
+              --sequencia <n>          número da CC-e (padrão: a seguinte às já gravadas na pasta de saída)
+              --saida <pasta>          grava <chave>-evento-<tipo>-<seq>.xml antes do envio e
+                                       <chave>-procEvento-<tipo>-<seq>.xml depois (padrão: notas)
+
+            inutilizar (só homologação):
+              --serie, --inicio, --fim  faixa a inutilizar (um número só: --inicio igual a --fim)
+              --justificativa <texto>   15 a 255 caracteres
+              --ano <aa>                padrão: o ano atual
+              --saida <pasta>           grava <Id>-inut.xml antes do envio e <Id>-procInut.xml (padrão: notas)
+
+            Opções comuns (todos os comandos que falam com a Sefaz):
               --ambiente homologacao|producao   (padrão: homologacao)
               --modelo nfe|nfce                 (padrão: nfe)
               --uf RS                           (padrão: RS)
@@ -136,6 +165,10 @@ public final class Main {
                 case "truststore" -> truststore(opcoes);
                 case "emitir" -> emitir(opcoes);
                 case "consultar" -> consultar(opcoes);
+                case "cancelar" -> cancelar(opcoes);
+                case "cce" -> cartaCorrecao(opcoes);
+                case "evento" -> evento(opcoes);
+                case "inutilizar" -> inutilizar(opcoes);
                 default -> {
                     System.err.println("Comando desconhecido: " + args[0]);
                     System.err.println(AJUDA);
@@ -168,17 +201,8 @@ public final class Main {
 
     private static int status(Map<String, String> op) {
         Ambiente ambiente = ambiente(op);
-        ModeloDocumento modelo = switch (op.getOrDefault("modelo", "nfe").toLowerCase()) {
-            case "nfe", "55" -> ModeloDocumento.NFE;
-            case "nfce", "65" -> ModeloDocumento.NFCE;
-            default -> throw new IllegalArgumentException("--modelo deve ser nfe ou nfce");
-        };
-        UF uf;
-        try {
-            uf = UF.valueOf(op.getOrDefault("uf", "RS").toUpperCase());
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("--uf inválida: " + op.get("uf"));
-        }
+        ModeloDocumento modelo = modelo(op);
+        UF uf = uf(op);
 
         CertificadoA1 cert = abrirCertificado(op);
         imprimirCertificado(cert);
@@ -263,6 +287,22 @@ public final class Main {
         }
 
         return construtor.construir();
+    }
+
+    private static ModeloDocumento modelo(Map<String, String> op) {
+        return switch (op.getOrDefault("modelo", "nfe").toLowerCase()) {
+            case "nfe", "55" -> ModeloDocumento.NFE;
+            case "nfce", "65" -> ModeloDocumento.NFCE;
+            default -> throw new IllegalArgumentException("--modelo deve ser nfe ou nfce");
+        };
+    }
+
+    private static UF uf(Map<String, String> op) {
+        try {
+            return UF.valueOf(op.getOrDefault("uf", "RS").toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("--uf inválida: " + op.get("uf"));
+        }
     }
 
     private static Ambiente ambiente(Map<String, String> op) {
@@ -415,6 +455,256 @@ public final class Main {
             System.out.println("\nA Sefaz não conhece esta nota.");
         }
         return NAO_AUTORIZADA;
+    }
+
+    /** Cancela uma nota autorizada a partir do {@code nfeProc} dela. Só homologação. */
+    private static int cancelar(Map<String, String> op) {
+        exigir(op, "xml", "justificativa");
+        NFeComProtocolo nota = lerNFeAutorizada(op.get("xml"));
+        CertificadoA1 cert = abrirCertificado(op);
+        imprimirCertificado(cert);
+        EventoNFe evento = EventoNFe.cancelamento(nota.nfe().chave(), nota.nfe().ambiente(),
+                nota.protocolo().nProt(), op.get("justificativa"), agora(), cert);
+        System.out.println("\nCancelamento da nota " + evento.chave().valor() + " (protocolo "
+                + nota.protocolo().nProt() + ")");
+        return registrarEvento(op, cert, evento, true);
+    }
+
+    /** Registra uma carta de correção para uma nota autorizada. Só homologação. */
+    private static int cartaCorrecao(Map<String, String> op) {
+        exigir(op, "xml", "correcao");
+        NFeComProtocolo nota = lerNFeAutorizada(op.get("xml"));
+        ChaveAcesso chave = nota.nfe().chave();
+        int sequencia = op.containsKey("sequencia") ? inteiro(op, "sequencia")
+                : proximaSequencia(saida(op), chave, TipoEvento.CARTA_CORRECAO);
+        CertificadoA1 cert = abrirCertificado(op);
+        imprimirCertificado(cert);
+        EventoNFe evento = EventoNFe.cartaCorrecao(chave, nota.nfe().ambiente(), sequencia, op.get("correcao"),
+                agora(), cert);
+        System.out.println("\nCarta de correção nº " + sequencia + " da nota " + chave.valor());
+        return registrarEvento(op, cert, evento, true);
+    }
+
+    /** Reenvia um evento já assinado, ou recupera o resultado dele, sem gerar evento novo. */
+    private static int evento(Map<String, String> op) {
+        exigir(op, "xml");
+        Path arquivo = arquivoExistente(op.get("xml"));
+        EventoNFe evento = EventoNFe.ler(lerTexto(arquivo));
+        if (evento.ambiente() != Ambiente.HOMOLOGACAO) {
+            throw new IllegalArgumentException("O evento do arquivo é de produção; por enquanto só homologação.");
+        }
+        CertificadoA1 cert = abrirCertificado(op);
+        imprimirCertificado(cert);
+        System.out.println("\nReenviando o evento já assinado " + evento.id());
+        return registrarEvento(op, cert, evento, false);
+    }
+
+    /**
+     * Grava o evento assinado (se for novo), envia e trata o resultado. Um evento que a Sefaz recusou não existe
+     * para ela: o arquivo dele é apagado, para que o comando possa ser repetido com o texto corrigido.
+     */
+    private static int registrarEvento(Map<String, String> op, CertificadoA1 cert, EventoNFe evento, boolean novo) {
+        Path saida = saida(op);
+        String sufixo = evento.tipo().codigo() + "-" + String.format("%02d", evento.sequencia()) + ".xml";
+        Path arquivoEvento = saida.resolve(evento.chave().valor() + "-evento-" + sufixo);
+        String nomeProc = evento.chave().valor() + "-procEvento-" + sufixo;
+        if (novo) {
+            if (Files.exists(saida.resolve(nomeProc))) {
+                throw new IllegalArgumentException("Este evento já está registrado: " + saida.resolve(nomeProc)
+                        .toAbsolutePath() + (evento.tipo() == TipoEvento.CARTA_CORRECAO
+                        ? ". Para outra carta de correção, use a sequência seguinte." : "."));
+            }
+            if (Files.exists(arquivoEvento)) {
+                throw new IllegalArgumentException("Já existe um evento gerado e talvez enviado: "
+                        + arquivoEvento.toAbsolutePath() + ". Descubra o resultado dele antes: evento --xml "
+                        + arquivoEvento);
+            }
+            gravar(saida, arquivoEvento.getFileName().toString(), evento.xml());
+            System.out.println("Evento assinado e gravado em " + arquivoEvento.toAbsolutePath());
+        }
+
+        ClienteSefaz cliente = cliente(op, cert, false);
+        String idLote = LocalDateTime.now(FUSO_RS).format(DateTimeFormatter.ofPattern("yyMMddHHmmssSSS"));
+        System.out.printf("%nEnviando o evento %s (lote %s) ...%n", evento.id(), idLote);
+        ResultadoEvento r;
+        try {
+            r = new RegistroEvento(cliente, CatalogoWebServices.padrao()).registrar(idLote, evento);
+        } catch (SefazComunicacaoException e) {
+            System.err.println("ERRO: " + e.getMessage());
+            System.err.println("O evento não chegou à Sefaz. Tente de novo com o mesmo XML: evento --xml "
+                    + arquivoEvento);
+            return ERRO;
+        }
+
+        System.out.println("\nSituação : " + r.situacao());
+        System.out.println("cStat    : " + (r.cStat() == null ? "-" : r.cStat()));
+        System.out.println("xMotivo  : " + r.xMotivo());
+        if (r.processado() != null) {
+            System.out.println("Protocolo: " + r.processado().retorno().nProt() + " em "
+                    + r.processado().retorno().dhRegEvento());
+        }
+        return switch (r.situacao()) {
+            case REGISTRADO -> {
+                if (Files.exists(saida.resolve(nomeProc))) {
+                    // Já gravado num envio anterior; a cópia da consulta pode diferir nos bytes.
+                    System.out.println("procEvento: " + saida.resolve(nomeProc).toAbsolutePath() + " (já gravado)");
+                } else if (r.processado() != null) {
+                    Path proc = gravar(saida, nomeProc, r.processado().xml());
+                    System.out.println("procEvento: " + proc.toAbsolutePath());
+                } else {
+                    System.out.println("A Sefaz confirmou pela situação da nota, mas não devolveu o evento:"
+                            + " o procEventoNFe não foi gravado.");
+                }
+                System.out.println("\nOK: evento registrado.");
+                yield OK;
+            }
+            case OUTRO_REGISTRADO -> {
+                apagar(arquivoEvento);
+                Path proc = gravar(saida, nomeProc, r.processado().xml());
+                System.out.println("\nO evento registrado com esta sequência é outro (gravado em "
+                        + proc.toAbsolutePath() + ")."
+                        + (evento.tipo() == TipoEvento.CARTA_CORRECAO
+                        ? " Para corrigir de novo, rode o cce sem --sequencia (usa a seguinte)." : ""));
+                yield NAO_AUTORIZADA;
+            }
+            case REJEITADO, LOTE_RECUSADO -> {
+                apagar(arquivoEvento);
+                System.out.println("\nO evento não foi registrado. Corrija o problema e rode o comando de novo.");
+                yield NAO_AUTORIZADA;
+            }
+            case NAO_ENCONTRADO -> {
+                System.out.println("\nA Sefaz não registrou o evento. Reenvie o MESMO XML: evento --xml "
+                        + arquivoEvento);
+                yield NAO_AUTORIZADA;
+            }
+            case PENDENTE -> {
+                System.out.println("\nResultado ainda desconhecido. Não gere outro evento; tente mais tarde:"
+                        + " evento --xml " + arquivoEvento);
+                yield PENDENTE;
+            }
+        };
+    }
+
+    /** Inutiliza uma faixa de numeração. Só homologação. */
+    private static int inutilizar(Map<String, String> op) {
+        exigir(op, "serie", "inicio", "fim", "justificativa");
+        if (ambiente(op) != Ambiente.HOMOLOGACAO) {
+            throw new IllegalArgumentException("O comando inutilizar só funciona em homologação (tpAmb=2).");
+        }
+        int serie = op.get("serie").strip().equals("0") ? 0 : inteiro(op, "serie");
+        int inicio = inteiro(op, "inicio");
+        int fim = inteiro(op, "fim");
+        int ano = op.containsKey("ano") ? inteiro(op, "ano") % 100 : Year.now(FUSO_RS).getValue() % 100;
+        UF uf = uf(op);
+        ModeloDocumento modelo = modelo(op);
+        if (fim < inicio) {
+            throw new IllegalArgumentException("--fim (" + fim + ") é menor que --inicio (" + inicio + ").");
+        }
+
+        CertificadoA1 cert = abrirCertificado(op);
+        imprimirCertificado(cert);
+        String cnpj = cert.cnpj().orElseThrow(() -> new IllegalArgumentException(
+                "O certificado não tem CNPJ: a inutilização é feita pelo e-CNPJ do emitente."));
+        PedidoInutilizacao pedido = PedidoInutilizacao.assinar(Ambiente.HOMOLOGACAO, uf, cnpj, modelo, ano, serie,
+                inicio, fim, op.get("justificativa"), cert);
+        Path saida = saida(op);
+        String base = pedido.id().substring(2);
+        // Sem data no pedido e com assinatura determinística: repetir o comando gera o mesmo XML (reenvio seguro).
+        Path arquivo = gravar(saida, base + "-inut.xml", pedido.xml());
+        System.out.printf("%nInutilização %s, série %d, números %d a %d: pedido gravado em %s%n", nome(modelo),
+                serie, inicio, fim, arquivo.toAbsolutePath());
+
+        ClienteSefaz cliente = cliente(op, cert, false);
+        System.out.println("\nEnviando o pedido " + pedido.id() + " ...");
+        RetornoInutilizacao r;
+        try {
+            r = new InutilizacaoNumeracao(cliente, CatalogoWebServices.padrao()).inutilizar(pedido);
+        } catch (SefazComunicacaoException e) {
+            System.err.println("ERRO: " + e.getMessage());
+            System.err.println("Rode o mesmo comando de novo: o pedido é idêntico. Se ele já tinha sido"
+                    + " homologado, a Sefaz responde que a faixa já está inutilizada.");
+            return ERRO;
+        }
+        System.out.println("\ncStat    : " + r.cStat());
+        System.out.println("xMotivo  : " + r.xMotivo());
+        if (!r.homologada()) {
+            boolean jaInutilizada = "563".equals(r.cStat()) || "256".equals(r.cStat());
+            System.out.println("\nA inutilização não foi homologada."
+                    + (jaInutilizada ? " A faixa já está inutilizada, provavelmente por um envio anterior deste"
+                    + " mesmo pedido: confira se existe " + saida.resolve(base + "-procInut.xml") + "." : ""));
+            return NAO_AUTORIZADA;
+        }
+        System.out.println("Protocolo: " + r.nProt() + " em " + r.dhRecbto());
+        Path proc = gravar(saida, base + "-procInut.xml", r.procInutNFe());
+        System.out.println("procInut : " + proc.toAbsolutePath());
+        System.out.println("\nOK: numeração inutilizada.");
+        return OK;
+    }
+
+    /** Lê o {@code nfeProc} de uma nota autorizada de homologação. */
+    private static NFeComProtocolo lerNFeAutorizada(String caminho) {
+        NFeComProtocolo nota = NFeComProtocolo.ler(lerTexto(arquivoExistente(caminho)));
+        if (nota.nfe().ambiente() != Ambiente.HOMOLOGACAO) {
+            throw new IllegalArgumentException("A nota do arquivo é de produção; por enquanto só homologação.");
+        }
+        if (!nota.protocolo().autorizada()) {
+            throw new IllegalArgumentException("A nota " + nota.nfe().chave().valor() + " não está autorizada ("
+                    + nota.protocolo().cStat() + " - " + nota.protocolo().xMotivo() + ").");
+        }
+        return nota;
+    }
+
+    /** Uma a mais que a maior sequência já registrada (arquivos {@code <chave>-procEvento-<tipo>-NN.xml}). */
+    static int proximaSequencia(Path saida, ChaveAcesso chave, TipoEvento tipo) {
+        String prefixo = chave.valor() + "-procEvento-" + tipo.codigo() + "-";
+        int maior = 0;
+        if (Files.isDirectory(saida)) {
+            try (var arquivos = Files.list(saida)) {
+                for (Path p : (Iterable<Path>) arquivos::iterator) {
+                    String nome = p.getFileName().toString();
+                    if (nome.startsWith(prefixo) && nome.matches(".*-\\d{2}\\.xml")) {
+                        maior = Math.max(maior, Integer.parseInt(nome.substring(prefixo.length(),
+                                prefixo.length() + 2)));
+                    }
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException("Erro ao listar " + saida, e);
+            }
+        }
+        return maior + 1;
+    }
+
+    private static void exigir(Map<String, String> op, String... chaves) {
+        for (String c : chaves) {
+            if (!op.containsKey(c) || op.get(c).isBlank()) {
+                throw new IllegalArgumentException("Informe --" + c + ".");
+            }
+        }
+    }
+
+    private static Path saida(Map<String, String> op) {
+        return Path.of(op.getOrDefault("saida", SAIDA_PADRAO));
+    }
+
+    /** Data e hora do evento: um minuto antes de agora, porque um relógio adiantado faz a Sefaz recusar. */
+    private static OffsetDateTime agora() {
+        return OffsetDateTime.now(FUSO_RS).minusMinutes(1).truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    private static void apagar(Path arquivo) {
+        try {
+            Files.deleteIfExists(arquivo);
+        } catch (IOException e) {
+            System.err.println("Aviso: não foi possível apagar " + arquivo + ": " + e.getMessage());
+        }
+    }
+
+    private static String lerTexto(Path arquivo) {
+        try {
+            return Files.readString(arquivo, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Erro ao ler " + arquivo, e);
+        }
     }
 
     private static NFeAssinada lerNFe(String caminho) {

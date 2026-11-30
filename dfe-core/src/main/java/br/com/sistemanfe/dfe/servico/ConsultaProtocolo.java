@@ -62,6 +62,7 @@ public final class ConsultaProtocolo {
         Element protNFe = AutorizacaoNFe.filho(retorno, "protNFe");
         return new RetornoConsultaProtocolo(r.getCStat(), r.getXMotivo(), r.getTpAmb(), r.getCUF(), r.getVerAplic(),
                 r.getDhRecbto(), r.getChNFe(), protNFe == null ? null : ProtocoloNFe.ler(protNFe),
+                Xml.filhos(retorno, "procEventoNFe").stream().map(Xml::paraTexto).toList(),
                 Xml.paraTexto(retorno));
     }
 }

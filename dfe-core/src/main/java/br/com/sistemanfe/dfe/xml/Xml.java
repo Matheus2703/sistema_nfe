@@ -113,6 +113,79 @@ public final class Xml {
         }
     }
 
+    /** Primeiro filho direto de {@code pai} com o nome indicado no namespace da NF-e, ou {@code null}. */
+    public static Element filho(Element pai, String nomeLocal) {
+        NodeList filhos = pai.getChildNodes();
+        for (int i = 0; i < filhos.getLength(); i++) {
+            if (filhos.item(i) instanceof Element e && nomeLocal.equals(e.getLocalName())
+                    && NS_NFE.equals(e.getNamespaceURI())) {
+                return e;
+            }
+        }
+        return null;
+    }
+
+    /** Todos os filhos diretos de {@code pai} com o nome indicado no namespace da NF-e. */
+    public static List<Element> filhos(Element pai, String nomeLocal) {
+        List<Element> encontrados = new ArrayList<>();
+        NodeList filhos = pai.getChildNodes();
+        for (int i = 0; i < filhos.getLength(); i++) {
+            if (filhos.item(i) instanceof Element e && nomeLocal.equals(e.getLocalName())
+                    && NS_NFE.equals(e.getNamespaceURI())) {
+                encontrados.add(e);
+            }
+        }
+        return encontrados;
+    }
+
+    /** Texto (sem espaços nas pontas) do primeiro filho direto com o nome indicado, ou {@code null}. */
+    public static String textoFilho(Element pai, String nomeLocal) {
+        Element e = filho(pai, nomeLocal);
+        return e == null ? null : e.getTextContent().strip();
+    }
+
+    /** Cria um elemento no namespace da NF-e (sem prefixo) ao final de {@code pai}. */
+    public static Element novoFilho(Element pai, String nomeLocal) {
+        Element e = pai.getOwnerDocument().createElementNS(NS_NFE, nomeLocal);
+        pai.appendChild(e);
+        return e;
+    }
+
+    /** Cria um elemento com texto no namespace da NF-e ao final de {@code pai}. */
+    public static Element novoFilho(Element pai, String nomeLocal, String texto) {
+        Element e = novoFilho(pai, nomeLocal);
+        e.setTextContent(texto);
+        return e;
+    }
+
+    /**
+     * Documento novo com a raiz no namespace da NF-e, declarado como namespace padrão
+     * ({@code <raiz xmlns="http://www.portalfiscal.inf.br/nfe" versao="...">}).
+     */
+    public static Document novoDocumentoNFe(String raiz, String versao) {
+        Document doc = novoDocumento();
+        Element r = doc.createElementNS(NS_NFE, raiz);
+        r.setAttributeNS(XMLConstants.XMLNS_ATTRIBUTE_NS_URI, "xmlns", NS_NFE);
+        r.setAttribute("versao", versao);
+        doc.appendChild(r);
+        return doc;
+    }
+
+    /**
+     * Texto de um XML gravado em arquivo, sem BOM e sem a declaração {@code <?xml ...?>}, pronto para ir dentro de
+     * outra mensagem.
+     */
+    public static String semDeclaracao(String xml) {
+        String texto = xml.strip();
+        if (texto.startsWith("﻿")) {
+            texto = texto.substring(1);
+        }
+        if (texto.startsWith("<?xml")) {
+            texto = texto.substring(texto.indexOf("?>") + 2).strip();
+        }
+        return texto;
+    }
+
     public static Document novoDocumento() {
         try {
             return fabricaSegura().newDocumentBuilder().newDocument();

@@ -100,6 +100,69 @@ public final class RespostasSefaz {
                 </retConsSitNFe>""".formatted(chave));
     }
 
+    public static final String NPROT_EVENTO = "143260000067890";
+
+    /** {@code <retEvento>} como a Sefaz RS devolve; com protocolo só se registrado (135, 136, 155). */
+    public static String retEvento(String chave, String tpEvento, int nSeq, String cStat, String xMotivo) {
+        boolean registrado = cStat.equals("135") || cStat.equals("136") || cStat.equals("155");
+        return "<retEvento xmlns=\"http://www.portalfiscal.inf.br/nfe\" versao=\"1.00\"><infEvento"
+                + (registrado ? " Id=\"ID" + NPROT_EVENTO + "\"" : "") + ">"
+                + "<tpAmb>2</tpAmb><verAplic>RS20261130</verAplic><cOrgao>43</cOrgao><cStat>" + cStat + "</cStat>"
+                + "<xMotivo>" + xMotivo + "</xMotivo><chNFe>" + chave + "</chNFe><tpEvento>" + tpEvento
+                + "</tpEvento><xEvento>Evento de teste</xEvento><nSeqEvento>" + nSeq + "</nSeqEvento>"
+                + "<dhRegEvento>2026-11-30T15:00:00-03:00</dhRegEvento>"
+                + (registrado ? "<nProt>" + NPROT_EVENTO + "</nProt>" : "") + "</infEvento></retEvento>";
+    }
+
+    /** Lote de evento processado (128) com o resultado do evento. */
+    public static String recepcaoEvento(String chave, String tpEvento, int nSeq, String cStat, String xMotivo) {
+        return envelope("NFeRecepcaoEvento4", """
+                <retEnvEvento versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe">
+                  <idLote>1</idLote><tpAmb>2</tpAmb><verAplic>RS20261130</verAplic><cOrgao>43</cOrgao>
+                  <cStat>128</cStat><xMotivo>Lote de Evento Processado</xMotivo>
+                  %s
+                </retEnvEvento>""".formatted(retEvento(chave, tpEvento, nSeq, cStat, xMotivo)));
+    }
+
+    /** Lote de evento recusado inteiro (ex.: 215 falha no schema). */
+    public static String loteEventoRecusado(String cStat, String xMotivo) {
+        return envelope("NFeRecepcaoEvento4", """
+                <retEnvEvento versao="1.00" xmlns="http://www.portalfiscal.inf.br/nfe">
+                  <idLote>1</idLote><tpAmb>2</tpAmb><verAplic>RS20261130</verAplic><cOrgao>43</cOrgao>
+                  <cStat>%s</cStat><xMotivo>%s</xMotivo>
+                </retEnvEvento>""".formatted(cStat, xMotivo));
+    }
+
+    /** {@code <procEventoNFe>} como a consulta protocolo devolve. */
+    public static String procEvento(String eventoXml, String retEventoXml) {
+        return "<procEventoNFe versao=\"1.00\">" + eventoXml + retEventoXml + "</procEventoNFe>";
+    }
+
+    /** Consulta protocolo de nota autorizada, ou cancelada (101), com os eventos registrados. */
+    public static String consultaComEventos(String chave, String cStat, String xMotivo, String... procEventos) {
+        return envelope("NFeConsultaProtocolo4", """
+                <retConsSitNFe versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe">
+                  <tpAmb>2</tpAmb><verAplic>RS20261130</verAplic><cStat>%s</cStat>
+                  <xMotivo>%s</xMotivo><cUF>43</cUF>
+                  <dhRecbto>2026-11-30T15:01:00-03:00</dhRecbto><chNFe>%s</chNFe>
+                  %s%s
+                </retConsSitNFe>""".formatted(cStat, xMotivo, chave,
+                protNFe(chave, "100", "Autorizado o uso da NF-e"), String.join("", procEventos)));
+    }
+
+    /** Retorno da inutilização; com faixa e protocolo só se homologada (102). */
+    public static String inutilizacao(String cStat, String xMotivo, String cnpj, int serie, int inicio, int fim) {
+        boolean homologada = cStat.equals("102");
+        return envelope("NFeInutilizacao4", "<retInutNFe xmlns=\"http://www.portalfiscal.inf.br/nfe\" versao=\"4.00\">"
+                + "<infInut" + (homologada ? " Id=\"ID" + NPROT_EVENTO + "\"" : "") + "><tpAmb>2</tpAmb>"
+                + "<verAplic>RS20261130</verAplic><cStat>" + cStat + "</cStat><xMotivo>" + xMotivo + "</xMotivo>"
+                + "<cUF>43</cUF>"
+                + (homologada ? "<ano>26</ano><CNPJ>" + cnpj + "</CNPJ><mod>55</mod><serie>" + serie + "</serie>"
+                + "<nNFIni>" + inicio + "</nNFIni><nNFFin>" + fim + "</nNFFin>" : "")
+                + "<dhRecbto>2026-11-30T15:00:00-03:00</dhRecbto>"
+                + (homologada ? "<nProt>" + NPROT_EVENTO + "</nProt>" : "") + "</infInut></retInutNFe>");
+    }
+
     private static String envelope(String operacao, String retorno) {
         return "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
                 + "<soap:Envelope xmlns:soap=\"http://www.w3.org/2003/05/soap-envelope\">"
