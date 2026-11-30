@@ -3,11 +3,13 @@ package br.com.sistemanfe.dfe.nfe;
 import br.com.sistemanfe.dfe.DfeException;
 import br.com.sistemanfe.dfe.assinatura.AssinadorXml;
 import br.com.sistemanfe.dfe.certificado.CertificadoA1;
+import br.com.sistemanfe.dfe.comum.Ambiente;
 import br.com.sistemanfe.dfe.xml.Xml;
 import br.inf.portalfiscal.nfe.TNFe;
 import jakarta.xml.bind.JAXBElement;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
 
 import javax.xml.namespace.QName;
 
@@ -24,10 +26,12 @@ public final class NFeAssinada {
     private static final int TAMANHO_RAIZ_CNPJ = 8;
 
     private final ChaveAcesso chave;
+    private final Ambiente ambiente;
     private final String xml;
 
-    private NFeAssinada(ChaveAcesso chave, String xml) {
+    private NFeAssinada(ChaveAcesso chave, Ambiente ambiente, String xml) {
         this.chave = chave;
+        this.ambiente = ambiente;
         this.xml = xml;
     }
 
@@ -52,7 +56,40 @@ public final class NFeAssinada {
         Element infNFe = (Element) doc.getDocumentElement().getElementsByTagNameNS(Xml.NS_NFE, "infNFe").item(0);
         AssinadorXml.assinar(infNFe, certificado);
         return new NFeAssinada(ChaveAcesso.de(nfe.getInfNFe().getId().substring("NFe".length())),
-                Xml.paraTexto(doc));
+                Ambiente.porCodigo(nfe.getInfNFe().getIde().getTpAmb()), Xml.paraTexto(doc));
+    }
+
+    /**
+     * Relê uma NF-e já assinada (por exemplo, o arquivo gravado antes do envio), para reenviar ou montar o
+     * {@code nfeProc} sem gerar nota nova. O texto é mantido exatamente como está.
+     *
+     * @throws DfeException se não for um {@code <NFe>} assinado com {@code infNFe} identificada
+     */
+    public static NFeAssinada ler(String xml) {
+        String texto = xml.strip();
+        if (texto.startsWith("﻿")) {
+            texto = texto.substring(1);
+        }
+        if (texto.startsWith("<?xml")) {
+            texto = texto.substring(texto.indexOf("?>") + 2).strip();
+        }
+        Element raiz = Xml.ler(texto).getDocumentElement();
+        if (!"NFe".equals(raiz.getLocalName()) || !Xml.NS_NFE.equals(raiz.getNamespaceURI())) {
+            throw new DfeException("O XML não é uma NF-e (<NFe>): a raiz é <" + raiz.getNodeName() + ">.");
+        }
+        Element infNFe = (Element) raiz.getElementsByTagNameNS(Xml.NS_NFE, "infNFe").item(0);
+        if (infNFe == null || !infNFe.getAttribute("Id").startsWith("NFe")) {
+            throw new DfeException("NF-e sem infNFe ou sem Id.");
+        }
+        if (raiz.getElementsByTagNameNS(Xml.NS_XMLDSIG, "Signature").getLength() != 1) {
+            throw new DfeException("A NF-e não está assinada.");
+        }
+        NodeList tpAmb = infNFe.getElementsByTagNameNS(Xml.NS_NFE, "tpAmb");
+        if (tpAmb.getLength() == 0) {
+            throw new DfeException("NF-e sem tpAmb.");
+        }
+        return new NFeAssinada(ChaveAcesso.de(infNFe.getAttribute("Id").substring("NFe".length())),
+                Ambiente.porCodigo(tpAmb.item(0).getTextContent().strip()), texto);
     }
 
     private static String raiz(String cnpj) {
@@ -61,6 +98,24 @@ public final class NFeAssinada {
 
     public ChaveAcesso chave() {
         return chave;
+    }
+
+    /** Ambiente da nota ({@code tpAmb}): o lote vai para o web service desse ambiente. */
+    public Ambiente ambiente() {
+        return ambiente;
+    }
+
+    /**
+     * {@code DigestValue} da assinatura (Base64): a Sefaz devolve o mesmo valor no {@code digVal} do protocolo, o
+     * que prova que o protocolo é desta versão da nota.
+     */
+    public String digestValue() {
+        int ini = xml.indexOf("<DigestValue>");
+        int fim = xml.indexOf("</DigestValue>");
+        if (ini < 0 || fim < ini) {
+            throw new DfeException("NF-e assinada sem DigestValue.");
+        }
+        return xml.substring(ini + "<DigestValue>".length(), fim).strip();
     }
 
     /** {@code <NFe xmlns="http://www.portalfiscal.inf.br/nfe">...<Signature>...</Signature></NFe>}. */

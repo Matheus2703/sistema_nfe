@@ -11,7 +11,7 @@ tags:
   - java
 status: em-andamento
 fase_atual: 1 - Núcleo NF-e
-atualizado: 2026-11-27
+atualizado: 2026-11-30
 repositorio: https://github.com/Matheus2703/sistema_nfe
 branch: main
 ---
@@ -75,7 +75,10 @@ multiempresa, com interface web. Começa em **homologação**.
 - [x] Rodar `status` com o certificado válido e conferir **cStat 107**
 - [x] Pull request da `fase-0-fundacao` para `main` ([PR #1](https://github.com/Matheus2703/sistema_nfe/pull/1), mergeado em 27/11/2026)
 - [x] Iniciar a **Fase 1** (primeira NF-e autorizada): chave de acesso pronta ([PR #2](https://github.com/Matheus2703/sistema_nfe/pull/2), mergeado em 27/11/2026)
-- [ ] Fase 1: NF-e mínima, assinatura XMLDSig e validação contra o `enviNFe` (em andamento)
+- [x] Fase 1: NF-e mínima, assinatura XMLDSig e validação contra o `enviNFe` ([PR #3](https://github.com/Matheus2703/sistema_nfe/pull/3), mergeado em 27/11/2026)
+- [x] Fase 1: autorização síncrona, `nfeProc` e consulta protocolo (código e testes com Sefaz falsa, 30/11/2026)
+- [x] Fase 1: comandos `emitir` e `consultar` no `dfe-cli` (30/11/2026)
+- [ ] Fase 1: preencher a nota de teste com os dados reais da empresa e rodar o `emitir` na homologação: marco **cStat 100**
 
 ---
 
@@ -111,7 +114,7 @@ graph TD
 | Módulo | Situação | Responsabilidade |
 |---|---|---|
 | `dfe-core` | ✅ criado | Schemas JAXB, certificado A1, TLS mútuo, SOAP, validação XSD, serviços Sefaz |
-| `dfe-cli` | ✅ criado | Linha de comando para testes (`certificado`, `truststore`, `status`) |
+| `dfe-cli` | ✅ criado | Linha de comando para testes (`certificado`, `truststore`, `status`, `emitir`, `consultar`) |
 | `dfe-danfe` | fase 3 | PDF do DANFE (A4) e DANFE NFC-e (80 mm) |
 | `fiscal` | fase 5 | Motor de cálculo do Simples Nacional |
 | `app` | fase 4 | Web, autenticação, multiempresa, cadastros, fila, painel |
@@ -121,13 +124,13 @@ graph TD
 | Pacote | Classes |
 |---|---|
 | `comum` | `Ambiente`, `UF`, `ModeloDocumento`, `FormaEmissao` (`tpEmis`) |
-| `nfe` | `ChaveAcesso` (44 caracteres, DV módulo 11 com CNPJ alfanumérico, `cNF` aleatório, `Id` da `infNFe`), `MontadorNFe` (NF-e mínima a partir de `DadosNFe`: `Emitente`, `Destinatario`, `ItemNFe`, `Pagamento`), `NFeAssinada`, `LoteNFe` (`enviNFe` síncrono validado no XSD) |
+| `nfe` | `ChaveAcesso` (44 caracteres, DV módulo 11 com CNPJ alfanumérico, `cNF` aleatório, `Id` da `infNFe`), `MontadorNFe` (NF-e mínima a partir de `DadosNFe`: `Emitente`, `Destinatario`, `ItemNFe`, `Pagamento`), `NFeAssinada`, `LoteNFe` (`enviNFe` síncrono validado no XSD), `ProtocoloNFe` (`protNFe` de qualquer retorno), `NFeProcessada` (`nfeProc` validado no XSD) |
 | `assinatura` | `AssinadorXml` (XMLDSig enveloped, C14N, RSA-SHA1, `Reference URI="#Id"`, só o `X509Certificate` no `KeyInfo`) |
 | `certificado` | `CertificadoA1` (CNPJ pelo OID ICP-Brasil 2.16.76.1.3.3, validade), `TruststoreIcpBrasil` |
 | `xml` | `Xml` (sem prefixos de namespace, leitura protegida contra XXE), `ValidadorXsd` |
 | `ws` | `CatalogoWebServices`, `ContextoTls`, `EnvelopeSoap`, `ClienteSefaz`, `ServicoSefaz` |
-| `servico` | `ConsultaStatusServico`, `RetornoStatusServico` |
-| gerado | `br.inf.portalfiscal.nfe.*` a partir dos XSD **PL_010h** (já com IBS/CBS) |
+| `servico` | `ConsultaStatusServico`, `AutorizacaoNFe` (`NFeAutorizacao4`), `ConsultaProtocolo` (`NFeConsultaProtocolo4`), `EmissaoNFe` (fluxo completo: envio, duplicidade 204, lote 103 e timeout resolvidos pela consulta da chave) e os retornos de cada um |
+| gerado | `br.inf.portalfiscal.nfe.*` a partir dos XSD **PL_010h** (já com IBS/CBS); `br.inf.portalfiscal.nfe.conssit.*` para a consulta protocolo, à parte porque o `leiauteConsSitNFe` redefine `TProtNFe` e `TVerNFe` |
 
 ---
 
@@ -136,7 +139,7 @@ graph TD
 | Fase | Entrega | Marco | Estimativa | Status |
 |---|---|---|---|---|
 | **0. Fundação** | Maven, XSD → JAXB, certificado, TLS mútuo, SOAP | `NfeStatusServico4` responde **107** | 1 semana | ✅ 107 em 27/11/2026 |
-| **1. Núcleo NF-e** | XML mínimo (CSOSN 102), chave de acesso, assinatura, autorização síncrona, `nfeProc`, consulta protocolo | **Primeira NF-e autorizada (100)** | 2–3 semanas | 🟡 próxima |
+| **1. Núcleo NF-e** | XML mínimo (CSOSN 102), chave de acesso, assinatura, autorização síncrona, `nfeProc`, consulta protocolo | **Primeira NF-e autorizada (100)** | 2–3 semanas | 🟡 em andamento |
 | **2. Eventos** | Cancelamento (110111), CC-e (110110), inutilização | Cancelar e corrigir nota de teste | 1 semana | ⚪ |
 | **3. DANFE** | PDF A4 conforme MOC, e-mail com XML + PDF | DANFE aprovado pelo contador | 1–2 semanas | ⚪ |
 | **4. Multiempresa e web** | Empresas, usuários, cofre de certificados, produtos, clientes, naturezas, séries, painel | Duas empresas emitindo isoladas | 2–3 semanas | ⚪ |
@@ -163,16 +166,18 @@ graph TD
 - [x] Testes: 30 passando, mais 1 que só roda com o certificado real
 - [x] **cStat 107 na homologação real da Sefaz RS** (27/11/2026)
 
-### Fase 1: checklist (próxima)
+### Fase 1: checklist (em andamento)
 
 - [x] Gerar `chave de acesso` (44 dígitos, dígito verificador módulo 11): `ChaveAcesso` gera, valida, decompõe e devolve o `Id` da `infNFe`; aceita CNPJ alfanumérico; `cNF` sorteado fora da rejeição 897
 - [x] Montar `<NFe>` mínima: emitente, destinatário, 1 item, CSOSN 102, pagamento, totais: `MontadorNFe` monta a partir de objetos simples (`DadosNFe`), com PIS/COFINS CST 99 zerados e sem transporte, e recusa antes do envio o que a Sefaz rejeitaria (CFOP que não combina com o destino, não contribuinte sem consumidor final, pagamentos que não fecham com o total)
 - [x] Assinar `infNFe` (XMLDSig enveloped, C14N, RSA-SHA1, `Reference URI="#NFe{chave}"`): `AssinadorXml` (genérico, serve também para eventos) e `NFeAssinada`, que confere a raiz do CNPJ do certificado com a do emitente (rejeição 213)
 - [x] Conferir a assinatura em teste: desde o JDK 17 o Java recusa *validar* assinaturas SHA-1 no modo seguro; desligar `org.jcp.xml.dsig.secureValidation` só nesse `DOMValidateContext` (assinar não é afetado). Conferida também dentro do lote; no JDK 25 o modo seguro recusa já na leitura (`MarshalException`)
 - [x] Validar contra `enviNFe_v4.00.xsd`: `LoteNFe` monta o `<enviNFe>` (versão 4.00, `idLote`, `indSinc=1`) com os mesmos bytes da NF-e assinada e valida no schema
-- [ ] Enviar em `NFeAutorizacao4` síncrono (`indSinc=1`)
-- [ ] Montar `nfeProc` (NFe + protNFe) e guardar
-- [ ] `NFeConsultaProtocolo4` para recuperar nota após timeout ou rejeição 204
+- [x] Enviar em `NFeAutorizacao4` síncrono (`indSinc=1`): `AutorizacaoNFe` escolhe o endereço pela UF e modelo da chave e pelo `tpAmb` da nota, lê o `retEnviNFe` (104 com protocolo, 103 com recibo, lote recusado sem protocolo) e confere que o protocolo é da nota enviada
+- [x] Montar `nfeProc` (NFe + protNFe): `NFeProcessada` junta os bytes assinados da nota e o `protNFe` como veio, valida em `procNFe_v4.00.xsd` e recusa nota rejeitada ou protocolo de outra chave. Assinatura conferida dentro do `nfeProc`. Guardar fica para a fase 4 (banco/arquivo)
+- [x] `NFeConsultaProtocolo4` para recuperar nota após timeout, lote assíncrono (103) ou rejeição 204: `ConsultaProtocolo` (`consSitNFe` validado no XSD; 100, 101 cancelada, 217 não consta)
+- [x] Comando `emitir` no `dfe-cli`: lê a nota de um `.properties` ([modelo](nota-teste.exemplo.properties)), monta, assina, grava `notas/<chave>-nfe.xml` **antes** do envio, envia, resolve timeout/103/204 pela consulta e grava `notas/<chave>-procNFe.xml`. `emitir --xml` reenvia a mesma nota sem renumerar; `consultar --xml` recupera o `nfeProc` depois. Só homologação
+- [x] O `nfeProc` só aceita protocolo cujo `digVal` é o `DigestValue` da assinatura da nota (protocolo de outra versão da nota é recusado)
 - [x] Regras de homologação aplicadas automaticamente: com `tpAmb=2`, o nome do destinatário vira o texto exigido; o CNPJ do certificado é conferido com o do emitente. Se a IE está ativa no RS, só a Sefaz confere
 - [ ] Marco: **cStat 100, Autorizado o uso da NF-e**
 
@@ -253,10 +258,28 @@ e SVC-AN (contingência do RS), que entra na fase 7.
 > ```
 > Procurar `Produced client Certificate handshake message`. `"Certificates": <empty list>` quer dizer que nenhum certificado foi enviado.
 
+> [!example] Emitir a nota de teste (homologação)
+> Copiar `docs\nota-teste.exemplo.properties` para `nota-teste.properties` (fica fora do git) e preencher
+> com os dados reais da empresa (razão social, IE ativa no RS, endereço). O CNPJ vem do certificado.
+> ```powershell
+> java -jar dfe-cli\target\dfe-cli.jar emitir --pfx "C:\caminho\certificado.pfx" --nota nota-teste.properties --numero 1
+> ```
+> Saídas (códigos de retorno): 0 autorizada, 3 não autorizada (rejeitada, lote recusado, denegada ou não
+> recebida), 4 pendente. Os XML ficam em `notas\`. Se a nota for rejeitada, corrigir o arquivo e emitir de
+> novo com o mesmo número. Se ficar pendente ou sem resposta:
+> ```powershell
+> java -jar dfe-cli\target\dfe-cli.jar consultar --pfx "C:\caminho\certificado.pfx" --xml notas\<chave>-nfe.xml
+> java -jar dfe-cli\target\dfe-cli.jar emitir --pfx "C:\caminho\certificado.pfx" --xml notas\<chave>-nfe.xml
+> ```
+> O segundo só quando a consulta disser que a Sefaz não conhece a nota (217).
+
 > [!example] Rodar os testes
 > ```powershell
 > .\mvnw.cmd verify
 > ```
+> Se o IDE (extensão Java da Red Hat) estiver aberto com o projeto, ele compila na mesma pasta `target\` e
+> pode quebrar o build do Maven no meio ("Unresolved compilation problems" ou classes sumindo). Feche o
+> IDE ou rode "Java: Clean Java Language Server Workspace" depois de mudar o `pom.xml`.
 
 ---
 

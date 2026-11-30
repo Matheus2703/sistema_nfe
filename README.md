@@ -21,6 +21,10 @@ schemas oficiais, assinado e enviado direto aos web services da Sefaz.
 | Endereços dos web services do RS (NF-e e NFC-e, homologação e produção) | ✅ |
 | Consulta de status do serviço (`NFeStatusServico4`) | ✅ testado com Sefaz falsa local |
 | **Status 107 na homologação real da Sefaz RS** | ✅ recebido em 27/11/2026 |
+| NF-e mínima (CSOSN 102), chave de acesso, assinatura XMLDSig e lote `enviNFe` | ✅ validados nos XSD oficiais |
+| Autorização síncrona (`NFeAutorizacao4`), `nfeProc` e consulta protocolo (`NFeConsultaProtocolo4`) | ✅ testados com Sefaz falsa local (timeout, 103, 204) |
+| Comandos `emitir` e `consultar` no `dfe-cli` (só homologação) | ✅ modelo da nota em `docs/nota-teste.exemplo.properties` |
+| **Primeira NF-e autorizada (cStat 100) na homologação** | ⏳ falta rodar com os dados reais da empresa |
 
 ## Estrutura
 

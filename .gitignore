@@ -24,3 +24,7 @@ Thumbs.db
 
 # Cadeia ICP-Brasil baixada do ITI: só serve para gerar a truststore (icpbrasil.p12)
 ACcompactado.zip
+
+# Notas emitidas pelo dfe-cli (XML com dados reais) e dados da nota de teste
+notas/
+nota-teste.properties
